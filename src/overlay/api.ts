@@ -1,0 +1,102 @@
+// Frontend API client for overlay
+const API_BASE = 'http://localhost:3200';
+
+export interface SetupStatus {
+  configured: boolean;
+  username?: string;
+}
+
+export interface ValidationResult {
+  valid: boolean;
+  username?: string;
+  error?: string;
+}
+
+export interface User {
+  username: string;
+  name: string;
+}
+
+export interface ValidatePrototypeResult {
+  valid: boolean;
+  exists: boolean;
+  error?: string;
+}
+
+export interface ShareResult {
+  success: boolean;
+  prUrl: string;
+  prNumber: number;
+  branchName: string;
+  previewUrl: string;
+  isUpdate: boolean;
+}
+
+export interface DeploymentStatus {
+  status: 'pending' | 'building' | 'success' | 'failure';
+  url?: string;
+}
+
+// Setup endpoints
+export async function getSetupStatus(): Promise<SetupStatus> {
+  const res = await fetch(`${API_BASE}/setup/status`);
+  if (!res.ok) throw new Error('Failed to get setup status');
+  return res.json();
+}
+
+export async function validateToken(token: string): Promise<ValidationResult> {
+  const res = await fetch(`${API_BASE}/setup/validate-token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token })
+  });
+  if (!res.ok) throw new Error('Failed to validate token');
+  return res.json();
+}
+
+export async function saveToken(token: string): Promise<{ success: boolean }> {
+  const res = await fetch(`${API_BASE}/setup/save-token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ token })
+  });
+  if (!res.ok) throw new Error('Failed to save token');
+  return res.json();
+}
+
+// User endpoint
+export async function getUser(): Promise<User> {
+  const res = await fetch(`${API_BASE}/api/user`);
+  if (!res.ok) throw new Error('Failed to get user');
+  return res.json();
+}
+
+// Prototype validation
+export async function validatePrototype(name: string): Promise<ValidatePrototypeResult> {
+  const url = new URL(`${API_BASE}/api/validate-prototype`);
+  url.searchParams.set('name', name);
+  const res = await fetch(url.toString());
+  if (!res.ok) throw new Error('Failed to validate prototype');
+  return res.json();
+}
+
+// Share prototype
+export async function sharePrototype(name: string, isUpdate?: boolean): Promise<ShareResult> {
+  const res = await fetch(`${API_BASE}/api/share`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, isUpdate })
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to share prototype');
+  }
+  return res.json();
+}
+
+// Check deployment status (poll this after sharing)
+export async function getDeploymentStatus(prNumber: number): Promise<DeploymentStatus> {
+  const res = await fetch(`${API_BASE}/api/deployment-status/${prNumber}`);
+  if (!res.ok) throw new Error('Failed to get deployment status');
+  return res.json();
+}
