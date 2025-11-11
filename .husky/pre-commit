@@ -1,0 +1,32 @@
+# Get current branch
+BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
+
+# If on a prototype branch, ensure only src/ files are committed
+if [[ "$BRANCH" == *"-prototype-"* ]]; then
+  # Get staged files
+  STAGED_FILES=$(git diff --cached --name-only)
+  
+  # Check for protected paths
+  PROTECTED_PATHS="server/ .github/ package.json package-lock.json tsconfig.json tsconfig.server.json vite.config.ts .gitignore"
+  
+  VIOLATIONS=""
+  for file in $STAGED_FILES; do
+    for protected in $PROTECTED_PATHS; do
+      if [[ "$file" == "$protected"* ]]; then
+        VIOLATIONS="$VIOLATIONS\n  - $file"
+      fi
+    done
+  done
+  
+  if [ -n "$VIOLATIONS" ]; then
+    echo "❌ ERROR: Cannot commit protected files on prototype branch"
+    echo ""
+    echo "Protected files in commit:$VIOLATIONS"
+    echo ""
+    echo "Prototype branches should only modify files in src/"
+    echo "Use 'git reset HEAD <file>' to unstage protected files"
+    exit 1
+  fi
+  
+  echo "✓ Pre-commit check passed (prototype branch)"
+fi

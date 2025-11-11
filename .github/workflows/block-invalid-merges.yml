@@ -1,0 +1,54 @@
+name: Block Invalid Merges
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+jobs:
+  check-branch-rules:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Check branch rules
+        run: |
+          BASE_BRANCH="${{ github.base_ref }}"
+          HEAD_BRANCH="${{ github.head_ref }}"
+          
+          echo "Base branch: $BASE_BRANCH"
+          echo "Head branch: $HEAD_BRANCH"
+          
+          # Rule 1: Prototype branches cannot merge to main
+          if [[ "$BASE_BRANCH" == "main" ]] && [[ "$HEAD_BRANCH" == *"-prototype-"* ]]; then
+            echo "❌ ERROR: Prototype branches cannot be merged to main"
+            echo "Prototype branches are for preview deployments only."
+            exit 1
+          fi
+          
+          # Rule 2: gh-pages branch cannot be merged anywhere
+          if [[ "$HEAD_BRANCH" == "gh-pages" ]]; then
+            echo "❌ ERROR: gh-pages branch cannot be merged"
+            echo "This branch is managed by GitHub Actions only."
+            exit 1
+          fi
+          
+          # Rule 3: Cannot merge into gh-pages
+          if [[ "$BASE_BRANCH" == "gh-pages" ]]; then
+            echo "❌ ERROR: Cannot merge into gh-pages"
+            echo "This branch is managed by GitHub Actions only."
+            exit 1
+          fi
+          
+          echo "✓ Branch rules check passed"
+
+      - name: Add label to prototype PRs
+        if: contains(github.head_ref, '-prototype-')
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              labels: ['prototype', 'do-not-merge']
+            });
+
