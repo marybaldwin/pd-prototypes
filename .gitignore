@@ -1,0 +1,30 @@
+# Node and build artifacts
+node_modules
+dist
+
+# Downloaded icon assets (treated like dependencies)
+public/build/
+
+# Environment files (contains GitHub token)
+.env.local
+
+# Logs and cache
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.cache/
+.tmp/
+
+# Editor and OS-specific
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# TypeScript build output (server)
+build-server/
+
+# Husky and other tooling caches
+.husky/_/
