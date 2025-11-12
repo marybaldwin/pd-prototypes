@@ -20,7 +20,7 @@ jobs:
       - name: Check for protected file changes
         run: |
           # Get list of changed files
-          CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }}...${{ github.head_ref }})
+          CHANGED_FILES=$(git diff --name-only origin/$GITHUB_BASE_REF...$GITHUB_HEAD_REF)
           
           echo "Changed files:"
           echo "$CHANGED_FILES"
