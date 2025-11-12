@@ -11,14 +11,11 @@ jobs:
     steps:
       - name: Check branch rules
         run: |
-          BASE_BRANCH="${{ github.base_ref }}"
-          HEAD_BRANCH="${{ github.head_ref }}"
-          
-          echo "Base branch: $BASE_BRANCH"
-          echo "Head branch: $HEAD_BRANCH"
+          echo "Base branch: $GITHUB_BASE_REF"
+          echo "Head branch: $GITHUB_HEAD_REF"
           
           # Rule 1: Prototype branches cannot merge to main
-          if [[ "$BASE_BRANCH" == "main" ]] && [[ "$HEAD_BRANCH" == *"-prototype-"* ]]; then
+          if [[ "$GITHUB_BASE_REF" == "main" ]] && [[ "$GITHUB_HEAD_REF" == *"-prototype-"* ]]; then
             echo "❌ ERROR: Prototype branches cannot be merged to main"
             echo "Prototype branches are for preview deployments only."
             exit 1
@@ -32,7 +29,7 @@ jobs:
           fi
           
           # Rule 3: Cannot merge into gh-pages
-          if [[ "$BASE_BRANCH" == "gh-pages" ]]; then
+          if [[ "$GITHUB_BASE_REF" == "gh-pages" ]]; then
             echo "❌ ERROR: Cannot merge into gh-pages"
             echo "This branch is managed by GitHub Actions only."
             exit 1
@@ -51,4 +48,3 @@ jobs:
               issue_number: context.issue.number,
               labels: ['prototype', 'do-not-merge']
             });
-

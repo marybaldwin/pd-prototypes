@@ -11,7 +11,7 @@ export function Prototype() {
 
   return (
     <div className={styles.container}>
-      <h1 className={styles.heading}>Hello, Prototype.</h1>
+      <h1 className={styles.heading}>Hello, world!</h1>
     </div>
   );
 }
