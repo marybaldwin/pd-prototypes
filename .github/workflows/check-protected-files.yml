@@ -19,8 +19,8 @@ jobs:
 
       - name: Check for protected file changes
         run: |
-          # Get list of changed files
-          CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }}...${{ github.head_ref }})
+          # Get list of changed files (quote ref expansions to avoid template injection)
+          CHANGED_FILES=$(git diff --name-only "origin/${{ github.base_ref }}"..."${{ github.head_ref }}")
           
           echo "Changed files:"
           echo "$CHANGED_FILES"
@@ -42,13 +42,13 @@ jobs:
           VIOLATIONS=()
           
           for path in "${PROTECTED_PATHS[@]}"; do
-            if echo "$CHANGED_FILES" | grep -q "^$path"; then
+            if echo "$CHANGED_FILES" | grep -q -- "^$path"; then
               VIOLATIONS+=("$path")
             fi
           done
           
           if [ ${#VIOLATIONS[@]} -gt 0 ]; then
-            echo "❌ ERROR: Prototype branches cannot modify protected files/directories"
+            echo "\u274c ERROR: Prototype branches cannot modify protected files/directories"
             echo ""
             echo "Violations found:"
             for violation in "${VIOLATIONS[@]}"; do
@@ -59,7 +59,7 @@ jobs:
             exit 1
           fi
           
-          echo "✓ No protected files modified"
+          echo "\u2713 No protected files modified"
 
       - name: Comment on PR if violations found
         if: failure()
@@ -67,7 +67,7 @@ jobs:
         with:
           script: |
             const comment = [
-              '## ⚠️ Protected Files Modified',
+              '## \u26a0\ufe0f Protected Files Modified',
               '',
               'This prototype branch has modifications to protected files or directories.',
               '',
