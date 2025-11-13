@@ -1,6 +1,7 @@
 # Node and build artifacts
 node_modules
 dist
+dist-user-index
 
 # Downloaded icon assets (treated like dependencies)
 public/build/
@@ -15,6 +16,9 @@ yarn-error.log*
 .pnpm-debug.log*
 .cache/
 .tmp/
+
+# Tool-specific
+.claude/settings.local.json
 
 # Editor and OS-specific
 .DS_Store
