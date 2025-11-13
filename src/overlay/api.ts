@@ -37,6 +37,26 @@ export interface DeploymentStatus {
   url?: string;
 }
 
+export interface MCPTool {
+  name: string;
+  description?: string;
+  parameters: string[];
+}
+
+export interface MCPServer {
+  name: string;
+  connection: string;
+  connected: boolean;
+  status: string;
+  scope: 'project' | 'global';
+  agents: Array<'claude' | 'cursor'>;
+  tools: MCPTool[];
+}
+
+export interface MCPStatusResponse {
+  servers: MCPServer[];
+}
+
 // Setup endpoints
 export async function getSetupStatus(): Promise<SetupStatus> {
   const res = await fetch(`${API_BASE}/setup/status`);
@@ -98,5 +118,12 @@ export async function sharePrototype(name: string, isUpdate?: boolean): Promise<
 export async function getDeploymentStatus(prNumber: number): Promise<DeploymentStatus> {
   const res = await fetch(`${API_BASE}/api/deployment-status/${prNumber}`);
   if (!res.ok) throw new Error('Failed to get deployment status');
+  return res.json();
+}
+
+// Get MCP server connection status
+export async function getMCPStatus(): Promise<MCPStatusResponse> {
+  const res = await fetch(`${API_BASE}/api/mcp-status`);
+  if (!res.ok) throw new Error('Failed to get MCP status');
   return res.json();
 }

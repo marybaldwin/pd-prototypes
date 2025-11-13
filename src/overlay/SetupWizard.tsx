@@ -9,7 +9,7 @@ export function SetupWizard() {
   const [validationError, setValidationError] = useState('');
 
   // Check if already configured
-  const { data: setupStatus } = useQuery({
+  const { data: setupStatus, isLoading: isLoadingSetup } = useQuery({
     queryKey: ['setup-status'],
     queryFn: api.getSetupStatus,
     retry: false
@@ -60,21 +60,9 @@ export function SetupWizard() {
     }
   };
 
-  const handleUpdateToken = () => {
-    localStorage.removeItem('token_configured');
-    window.location.reload();
-  };
-
-  // If already configured, show success state
-  if (setupStatus?.configured) {
-    return (
-      <Stack direction="column" gap={1}>
-        <Text color="success">✓ Connected to GitHub as {setupStatus.username}</Text>
-        <Button variant="secondary" size="sm" onClick={handleUpdateToken}>
-          Update Token
-        </Button>
-      </Stack>
-    );
+  // If already configured or still loading, don't show anything
+  if (isLoadingSetup || setupStatus?.configured) {
+    return null;
   }
 
   const isLoading = validateMutation.isPending || saveMutation.isPending;
@@ -104,7 +92,7 @@ export function SetupWizard() {
             setToken(e.currentTarget.value);
             setValidationError('');
           }}
-          placeholder="ghp_xxxxxxxxxxxx"
+          placeholder="ghp_1a2b3c4..."
           isConfigured={false}
           onReset={() => setToken('')}
           disabled={isLoading}

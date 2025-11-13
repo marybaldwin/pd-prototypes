@@ -13,7 +13,7 @@ export function ShareForm({ onShared }: ShareFormProps) {
   const [isValidating, setIsValidating] = useState(false);
 
   // Check if user is set up
-  const { data: setupStatus } = useQuery({
+  const { data: setupStatus, isLoading: isLoadingSetup } = useQuery({
     queryKey: ['setup-status'],
     queryFn: api.getSetupStatus,
     retry: false
@@ -68,63 +68,71 @@ export function ShareForm({ onShared }: ShareFormProps) {
     await shareMutation.mutateAsync(name);
   };
 
-  // Normalize prototype name (kebab-case)
+  // Normalize prototype name (kebab-case or snake_case)
   const handleNameChange = (value: string) => {
     const normalized = value
       .toLowerCase()
-      .replace(/[^a-z0-9-]/g, '-')
-      .replace(/-+/g, '-')
-      .replace(/^-|-$/g, '');
+      .replace(/[^a-z0-9_-]/g, '')
+      .replace(/[-_]+/g, (match) => match[0])
+      .replace(/^[-_]+/, '');
     setName(normalized);
+    
+    // Clear any previous mutation errors when user starts typing again
+    if (shareMutation.isError) {
+      shareMutation.reset();
+      setValidationError('');
+    }
   };
 
-  if (!setupStatus?.configured) {
+  if (isLoadingSetup || !setupStatus?.configured) {
     return null;
   }
 
   const isSharing = shareMutation.isPending;
-  const canShare = name && name.length >= 2 && !isValidating && !isSharing;
+  const canShare = name && name.length >= 2 && !isSharing;
 
   return (
-    <Stack direction="column" gap={1}>
-      <Text color="secondary">
-        Create or update a shareable prototype deployment.
-      </Text>
+    <Stack direction="column" gap={2}>
+      <Stack direction="column" gap={0.5}>
+        <Field 
+          label="Name"
+        >
+          <Input
+            value={name}
+            onChange={(e) => handleNameChange(e.currentTarget.value)}
+            placeholder="onboarding-flow..."
+            disabled={isSharing}
+          />
+        </Field>
+
+        {validationError && validationError.includes('update') && (
+          <Alert title="Prototype exists" severity="info">
+            {validationError}
+          </Alert>
+        )}
+
+        <Button 
+          disabled={!canShare} 
+          variant="primary" 
+          size="sm"
+          onClick={handleShare}
+        >
+          {isSharing ? 'Sharing...' : 'Share prototype'}
+        </Button>
+      </Stack>
 
       {shareMutation.isError && (
-        <Alert title="Share failed" severity="error">
+        <Alert 
+          title="Share failed" 
+          severity="error"
+          onRemove={() => {
+            shareMutation.reset();
+            setValidationError('');
+          }}
+        >
           {validationError || 'Failed to share prototype. Please try again.'}
         </Alert>
       )}
-
-      <Field 
-        label="Prototype name"
-        description="Use lowercase letters, numbers, and hyphens"
-        invalid={!!validationError && !validationError.includes('update')}
-        error={validationError && !validationError.includes('update') ? validationError : undefined}
-      >
-        <Input
-          value={name}
-          onChange={(e) => handleNameChange(e.currentTarget.value)}
-          placeholder="checkout-flow"
-          disabled={isSharing}
-        />
-      </Field>
-
-      {validationError && validationError.includes('update') && (
-        <Alert title="Prototype exists" severity="info">
-          {validationError}
-        </Alert>
-      )}
-
-      <Button 
-        disabled={!canShare} 
-        variant="primary" 
-        size="sm"
-        onClick={handleShare}
-      >
-        {isSharing ? 'Sharing...' : 'Share prototype'}
-      </Button>
     </Stack>
   );
 }
