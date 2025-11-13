@@ -4,6 +4,7 @@ import dotenv from 'dotenv';
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { execSync } from 'child_process';
 import { GitOperations, getRepoInfo } from './git.js';
 import { GitHubOperations } from './github.js';
 
@@ -266,8 +267,315 @@ app.get('/api/deployment-status/:prNumber', async (req, res) => {
   }
 });
 
+// Helper function to strip ANSI escape codes
+function stripAnsi(str: string): string {
+  // eslint-disable-next-line no-control-regex
+  return str.replace(/\u001b\[[0-9;]*[a-zA-Z]/g, '').replace(/\u001b\[[\d;]*[HJKmsu]/g, '');
+}
+
+// Helper function to parse MCP list output
+function parseMcpListOutput(output: string, agent: 'claude' | 'cursor'): any[] {
+  // Strip ANSI codes from output (cursor-agent uses them for formatting)
+  const cleanOutput = stripAnsi(output);
+  const lines = cleanOutput.split('\n').filter(line => line.trim() && line.includes(':'));
+  
+  return lines.map(line => {
+    // Claude format: "name: details - ✓ Connected" or "name: details - ✗ Error"
+    const claudeMatch = line.match(/^([^:]+):\s*(.+?)\s*-\s*([✓✗])\s*(\w+)/);
+    if (claudeMatch) {
+      const [, name, connection, statusIcon, statusText] = claudeMatch;
+      return {
+        name: name.trim(),
+        connection: connection.trim(),
+        connected: statusIcon === '✓',
+        status: statusText.trim(),
+        agent
+      };
+    }
+    
+    // Cursor format: "name: status" (e.g., "grafana-ui: ready")
+    const cursorMatch = line.match(/^([^:]+):\s*(.+)$/);
+    if (cursorMatch && agent === 'cursor') {
+      const [, name, status] = cursorMatch;
+      const statusText = status.trim();
+      return {
+        name: name.trim(),
+        connection: statusText,
+        connected: statusText.toLowerCase() === 'ready' || statusText.toLowerCase().includes('connected'),
+        status: statusText,
+        agent
+      };
+    }
+    
+    return null;
+  }).filter(Boolean);
+}
+
+// Helper function to get tools for an MCP server
+async function getMcpServerTools(serverName: string, configuredServers: Map<string, any>): Promise<any[]> {
+  // Method 1: Try cursor-agent first (works if Cursor is running and server is connected)
+  try {
+    const output = execSync(`cursor-agent mcp list-tools "${serverName}"`, {
+      encoding: 'utf-8',
+      timeout: 5000,
+      env: { 
+        ...process.env, 
+        HOME: process.env.HOME,
+        PATH: `${process.env.HOME}/.local/bin:${process.env.PATH}`
+      }
+    });
+    
+    const cleanOutput = stripAnsi(output);
+    const lines = cleanOutput.split('\n');
+    
+    // Find the tools list section and parse tools (handling multiline parameters)
+    const tools: any[] = [];
+    let inToolsList = false;
+    let currentTool: { name: string; parameters: string[] } | null = null;
+    
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      
+      if (line.includes('Tools for')) {
+        inToolsList = true;
+        continue;
+      }
+      
+      if (!inToolsList) continue;
+      
+      if (line.trim().startsWith('-')) {
+        // Save previous tool if exists
+        if (currentTool) {
+          tools.push(currentTool);
+        }
+        
+        // Parse tool line: "- tool_name (param1, param2, param3"
+        // Parameters might continue on next line
+        const match = line.match(/^-\s+([^\s(]+)\s*\(([^)]*)/);
+        if (match) {
+          const [, name, paramsStr] = match;
+          const params = paramsStr
+            .split(',')
+            .map(p => p.trim())
+            .filter(p => p.length > 0);
+          
+          currentTool = {
+            name: name.trim(),
+            parameters: params
+          };
+          
+          // Check if parameters are closed on this line
+          if (line.includes(')')) {
+            tools.push(currentTool);
+            currentTool = null;
+          }
+        }
+      } else if (currentTool && line.trim()) {
+        // Continuation of parameters from previous line
+        const paramMatch = line.match(/([^)]+)/);
+        if (paramMatch) {
+          const moreParams = paramMatch[1]
+            .split(',')
+            .map(p => p.trim())
+            .filter(p => p.length > 0);
+          currentTool.parameters.push(...moreParams);
+        }
+        
+        // Check if parameters are closed on this line
+        if (line.includes(')')) {
+          tools.push(currentTool);
+          currentTool = null;
+        }
+      }
+    }
+    
+    // Don't forget the last tool if still open
+    if (currentTool) {
+      tools.push(currentTool);
+    }
+    
+    return tools;
+  } catch (cursorError: any) {
+    console.log(`cursor-agent failed for ${serverName}, trying direct stdio connection...`);
+  }
+
+  // Method 2: Try claude mcp list for Claude Code compatibility
+  try {
+    const output = execSync(`claude mcp inspect ${serverName} 2>/dev/null || echo ""`, {
+      encoding: 'utf-8',
+      timeout: 5000,
+      env: { ...process.env, HOME: process.env.HOME }
+    });
+    
+    // If we got output, try to parse it
+    if (output.trim()) {
+      // For now, just return empty as claude doesn't have a direct inspect command
+      // The cursor-agent method above is the primary way to get tools
+      console.log(`Claude Code inspection not yet implemented for ${serverName}`);
+    }
+  } catch (error: any) {
+    console.log(`Claude MCP inspect failed for ${serverName}:`, error.message);
+  }
+
+  return [];
+}
+
+// API: Get MCP server status
+app.get('/api/mcp-status', async (_req, res) => {
+  try {
+    // Helper to normalize server names for comparison
+    const normalizeServerName = (name: string) => 
+      name.toLowerCase().replace(/[\s_-]+/g, '');
+
+    // Read ALL configured MCP servers to show even if disconnected
+    const configuredServers = new Map<string, { name: string; scope: string; command?: string; args?: string[]; env?: any; type?: string }>();
+    
+    // Read from .mcp.json (Claude Code)
+    try {
+      const mcpConfigPath = path.join(__dirname, '..', '.mcp.json');
+      const mcpConfig = JSON.parse(await fs.readFile(mcpConfigPath, 'utf-8'));
+      if (mcpConfig.mcpServers) {
+        Object.keys(mcpConfig.mcpServers).forEach(name => {
+          const normalized = normalizeServerName(name);
+          const config = mcpConfig.mcpServers[name];
+          if (!configuredServers.has(normalized)) {
+            configuredServers.set(normalized, { 
+              name, 
+              scope: 'project',
+              type: config.type || 'stdio',
+              command: config.command,
+              args: config.args,
+              env: config.env
+            });
+          }
+        });
+      }
+    } catch {
+      // .mcp.json doesn't exist - that's okay
+    }
+    
+    // Read from .cursor/mcp.json (Cursor)
+    try {
+      const cursorMcpPath = path.join(__dirname, '..', '.cursor', 'mcp.json');
+      const cursorMcpConfig = JSON.parse(await fs.readFile(cursorMcpPath, 'utf-8'));
+      if (cursorMcpConfig.mcpServers) {
+        Object.keys(cursorMcpConfig.mcpServers).forEach(name => {
+          const normalized = normalizeServerName(name);
+          const config = cursorMcpConfig.mcpServers[name];
+          if (!configuredServers.has(normalized)) {
+            configuredServers.set(normalized, { 
+              name, 
+              scope: 'project',
+              type: config.url ? 'http' : 'stdio',
+              command: config.command,
+              args: config.args,
+              env: config.env
+            });
+          }
+        });
+      }
+    } catch {
+      // .cursor/mcp.json doesn't exist - that's okay
+    }
+
+    const allServers: any[] = [];
+
+    // Check Claude Code MCP servers
+    try {
+      const claudeOutput = execSync('claude mcp list', { 
+        encoding: 'utf-8',
+        timeout: 5000,
+        env: { ...process.env, HOME: process.env.HOME }
+      });
+      const claudeServers = parseMcpListOutput(claudeOutput, 'claude');
+      allServers.push(...claudeServers);
+    } catch (error: any) {
+      console.log('Claude MCP check skipped:', error.message);
+    }
+
+    // Check Cursor MCP servers
+    try {
+      // Use full PATH to help find cursor-agent
+      const cursorOutput = execSync('cursor-agent mcp list', { 
+        encoding: 'utf-8',
+        timeout: 5000,
+        env: { 
+          ...process.env, 
+          HOME: process.env.HOME,
+          PATH: `${process.env.HOME}/.local/bin:${process.env.PATH}`
+        }
+      });
+      const cursorServers = parseMcpListOutput(cursorOutput, 'cursor');
+      allServers.push(...cursorServers);
+    } catch (error: any) {
+      // cursor-agent may fail if Cursor isn't running or can't reach MCP servers
+      console.log('Cursor MCP check skipped:', error.message);
+    }
+
+    // Start with all configured servers (even if disconnected)
+    const serverMap = new Map<string, any>();
+    
+    // Initialize with configured servers
+    configuredServers.forEach((config, normalized) => {
+      serverMap.set(normalized, {
+        name: config.name,
+        connection: 'Configured',
+        connected: false,
+        status: 'Not connected',
+        scope: config.scope,
+        agents: []
+      });
+    });
+    
+    // Update with connection status from CLI outputs
+    for (const server of allServers) {
+      if (!server.connected) continue; // Only process connected servers
+      
+      const normalized = normalizeServerName(server.name);
+      const existing = serverMap.get(normalized);
+      
+      if (existing) {
+        // Update existing server with connection info
+        existing.connection = server.connection;
+        existing.connected = true;
+        existing.status = server.status;
+        existing.agents.push(server.agent);
+      } else {
+        // Server not in config files but detected by CLI (global server)
+        serverMap.set(normalized, {
+          name: server.name,
+          connection: server.connection,
+          connected: true,
+          status: server.status,
+          scope: 'global',
+          agents: [server.agent]
+        });
+      }
+    }
+
+    const servers = Array.from(serverMap.values());
+
+    // Fetch tools for each connected server
+    const serversWithTools = await Promise.all(
+      servers.map(async (server) => {
+        if (server.connected) {
+          const tools = await getMcpServerTools(server.name, configuredServers);
+          return { ...server, tools };
+        }
+        return { ...server, tools: [] };
+      })
+    );
+
+    res.json({ servers: serversWithTools });
+  } catch (error: any) {
+    console.error('MCP status check failed:', error.message);
+    // Return empty array if command fails
+    res.json({ servers: [] });
+  }
+});
+
 const PORT = parseInt(process.env.API_PORT || "3200", 10);
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
   if (currentToken) {
     console.log('✓ GitHub token loaded from environment');
@@ -275,3 +583,22 @@ app.listen(PORT, () => {
     console.log('⚠ No GitHub token configured. Use the overlay to set up.');
   }
 });
+
+// Graceful shutdown handling for tsx watch mode
+const gracefulShutdown = () => {
+  console.log('\nShutting down gracefully...');
+  server.close(() => {
+    console.log('Server closed');
+    process.exit(0);
+  });
+  
+  // Force close after 3 seconds if graceful shutdown fails
+  setTimeout(() => {
+    console.log('Forcing shutdown...');
+    process.exit(0);
+  }, 3000);
+};
+
+process.on('SIGTERM', gracefulShutdown);
+process.on('SIGINT', gracefulShutdown);
+process.on('SIGHUP', gracefulShutdown);
