@@ -135,9 +135,39 @@ app.post('/setup/save-token', async (req, res) => {
       return res.status(400).json({ success: false, error: 'Token is required' });
     }
 
-    // Save to .env.local
-    const envContent = `GITHUB_TOKEN=${token}\n`;
-    await fs.writeFile(envPath, envContent, { mode: 0o600 });
+    // Read existing .env.local (if it exists) to preserve other variables
+    let existingEnvContent = '';
+    try {
+      existingEnvContent = await fs.readFile(envPath, 'utf-8');
+    } catch {
+      // File doesn't exist yet, that's fine
+    }
+
+    // Parse lines and update/add GITHUB_TOKEN while preserving comments and formatting
+    const lines = existingEnvContent.split('\n');
+    let tokenUpdated = false;
+    
+    const newLines = lines.map(line => {
+      // Check if this line sets GITHUB_TOKEN
+      const match = line.match(/^\s*GITHUB_TOKEN\s*=/);
+      if (match) {
+        tokenUpdated = true;
+        return `GITHUB_TOKEN=${token}`;
+      }
+      return line;
+    });
+    
+    // If GITHUB_TOKEN wasn't found, add it at the end
+    if (!tokenUpdated) {
+      // Remove trailing empty lines, add token, then add final newline
+      while (newLines.length > 0 && newLines[newLines.length - 1].trim() === '') {
+        newLines.pop();
+      }
+      newLines.push(`GITHUB_TOKEN=${token}`);
+    }
+    
+    const newEnvContent = newLines.join('\n') + '\n';
+    await fs.writeFile(envPath, newEnvContent, { mode: 0o600 });
 
     currentToken = token;
 
@@ -311,19 +341,37 @@ function parseMcpListOutput(output: string, agent: 'claude' | 'cursor'): any[] {
   }).filter(Boolean);
 }
 
+// Helper function with enforced timeout using Promise.race
+function execWithTimeout(command: string, timeoutMs: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => {
+      reject(new Error(`Command timed out after ${timeoutMs}ms: ${command}`));
+    }, timeoutMs);
+
+    try {
+      const output = execSync(command, {
+        encoding: 'utf-8',
+        timeout: timeoutMs,
+        env: { 
+          ...process.env, 
+          HOME: process.env.HOME,
+          PATH: `${process.env.HOME}/.local/bin:${process.env.PATH}`
+        }
+      });
+      clearTimeout(timeout);
+      resolve(output);
+    } catch (error) {
+      clearTimeout(timeout);
+      reject(error);
+    }
+  });
+}
+
 // Helper function to get tools for an MCP server
 async function getMcpServerTools(serverName: string, configuredServers: Map<string, any>): Promise<{ tools: any[]; healthy: boolean }> {
   // Method 1: Try cursor-agent first (works if Cursor is running and server is connected)
   try {
-    const output = execSync(`cursor-agent mcp list-tools "${serverName}"`, {
-      encoding: 'utf-8',
-      timeout: 5000,
-      env: { 
-        ...process.env, 
-        HOME: process.env.HOME,
-        PATH: `${process.env.HOME}/.local/bin:${process.env.PATH}`
-      }
-    });
+    const output = await execWithTimeout(`cursor-agent mcp list-tools "${serverName}"`, 3000);
     
     const cleanOutput = stripAnsi(output);
     const lines = cleanOutput.split('\n');
@@ -401,11 +449,7 @@ async function getMcpServerTools(serverName: string, configuredServers: Map<stri
 
   // Method 2: Try claude mcp list for Claude Code compatibility
   try {
-    const output = execSync(`claude mcp inspect ${serverName} 2>/dev/null || echo ""`, {
-      encoding: 'utf-8',
-      timeout: 5000,
-      env: { ...process.env, HOME: process.env.HOME }
-    });
+    const output = await execWithTimeout(`claude mcp inspect ${serverName} 2>/dev/null || echo ""`, 3000);
     
     // If we got output, try to parse it
     if (output.trim()) {
@@ -482,11 +526,7 @@ app.get('/api/mcp-status', async (_req, res) => {
 
     // Check Claude Code MCP servers
     try {
-      const claudeOutput = execSync('claude mcp list', { 
-        encoding: 'utf-8',
-        timeout: 5000,
-        env: { ...process.env, HOME: process.env.HOME }
-      });
+      const claudeOutput = await execWithTimeout('claude mcp list', 3000);
       const claudeServers = parseMcpListOutput(claudeOutput, 'claude');
       allServers.push(...claudeServers);
     } catch (error: any) {
@@ -495,16 +535,7 @@ app.get('/api/mcp-status', async (_req, res) => {
 
     // Check Cursor MCP servers
     try {
-      // Use full PATH to help find cursor-agent
-      const cursorOutput = execSync('cursor-agent mcp list', { 
-        encoding: 'utf-8',
-        timeout: 5000,
-        env: { 
-          ...process.env, 
-          HOME: process.env.HOME,
-          PATH: `${process.env.HOME}/.local/bin:${process.env.PATH}`
-        }
-      });
+      const cursorOutput = await execWithTimeout('cursor-agent mcp list', 3000);
       const cursorServers = parseMcpListOutput(cursorOutput, 'cursor');
       allServers.push(...cursorServers);
     } catch (error: any) {
