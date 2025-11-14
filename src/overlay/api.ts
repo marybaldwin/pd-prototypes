@@ -51,6 +51,7 @@ export interface MCPServer {
   scope: 'project' | 'global';
   agents: Array<'claude' | 'cursor'>;
   tools: MCPTool[];
+  healthy: boolean; // true = actively connected, false = registered but connection failing
 }
 
 export interface MCPStatusResponse {

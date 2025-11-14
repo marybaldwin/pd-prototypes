@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Text, Stack, Field, SecretInput, Alert } from '@grafana/ui';
+import { Button, Text, Stack, SecretInput, Alert, TextLink, InlineToast } from '@grafana/ui';
 import { css } from '@emotion/css';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import * as api from './api';
@@ -7,6 +7,7 @@ import * as api from './api';
 export function SetupWizard() {
   const [token, setToken] = useState('');
   const [validationError, setValidationError] = useState('');
+  const [showSuccessToast, setShowSuccessToast] = useState(false);
 
   // Check if already configured
   const { data: setupStatus, isLoading: isLoadingSetup } = useQuery({
@@ -32,18 +33,13 @@ export function SetupWizard() {
   const saveMutation = useMutation({
     mutationFn: api.saveToken,
     onSuccess: () => {
-      // Refresh setup status
-      window.location.reload();
+      // Show success toast briefly before reload
+      setShowSuccessToast(true);
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
     }
   });
-
-  const handleCreateToken = () => {
-    const url = new URL('https://github.com/settings/tokens/new');
-    url.searchParams.set('scopes', 'repo');
-    url.searchParams.set('description', 'PD Prototyping');
-    url.searchParams.set('default_expires_at', '90');
-    window.open(url.toString(), '_blank');
-  };
 
   const handleSaveToken = async () => {
     if (!token || token.length < 10) return;
@@ -71,13 +67,27 @@ export function SetupWizard() {
     font-size: 0.9rem;
   `;
 
+  const inputWrapperStyles = css`
+    width: 270px;
+  `;
+
+  const tokenUrl = (() => {
+    const url = new URL('https://github.com/settings/tokens/new');
+    url.searchParams.set('scopes', 'repo');
+    url.searchParams.set('description', 'PD Prototyping');
+    url.searchParams.set('default_expires_at', '90');
+    return url.toString();
+  })();
+
   return (
     <Stack direction="column" gap={2}>
-      <div className={textStyles}>
-        <Text color="secondary">
-          Welcome! To get started, first create a Personal Access Token on GitHub and enter it here.
-        </Text>
-      </div>
+      <Text color="secondary">
+        Create and enter a GitHub{' '}
+        <TextLink href={tokenUrl} external>
+          Personal Access Token
+        </TextLink>
+        {' '} to start sharing.
+      </Text>
       
       {validationError && (
         <Alert title="Token Error" severity="error">
@@ -85,34 +95,35 @@ export function SetupWizard() {
         </Alert>
       )}
 
-      <Field label="GitHub token">
-        <SecretInput
-          value={token}
-          onChange={(e) => {
-            setToken(e.currentTarget.value);
-            setValidationError('');
-          }}
-          placeholder="ghp_1a2b3c4..."
-          isConfigured={false}
-          onReset={() => setToken('')}
-          disabled={isLoading}
-        />
-      </Field>
-
-      <Stack direction="row">
-        <Button size="sm" icon="github" fill="outline" onClick={handleCreateToken}>
-          Create token
-        </Button>
-
+      <Stack direction="row" gap={1}>
+        <div className={inputWrapperStyles}>
+          <SecretInput
+            value={token}
+            onChange={(e) => {
+              setToken(e.currentTarget.value);
+              setValidationError('');
+            }}
+            placeholder="ghp_1a2b3c4..."
+            isConfigured={false}
+            onReset={() => setToken('')}
+            disabled={isLoading}
+          />
+        </div>
         <Button
-          variant="primary" 
-          size="sm" 
+          icon={isLoading ? 'fa fa-spinner' : 'save'}
+          size="md"
+          variant="primary"
+          tooltip="Save token"
           onClick={handleSaveToken}
           disabled={!token || token.length < 10 || isLoading}
-        >
-          {isLoading ? 'Validating...' : 'Save'}
-        </Button>
+        />
       </Stack>
+
+      {showSuccessToast && (
+        <InlineToast placement="top" referenceElement={null}>
+          <Text>Token saved successfully!</Text>
+        </InlineToast>
+      )}
     </Stack>
   );
 }

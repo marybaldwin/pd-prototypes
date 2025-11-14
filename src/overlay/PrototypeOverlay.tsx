@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { Stack, LinkButton, Text, Spinner, Alert, Button, useStyles2, Icon, TabsBar, Tab, TabContent, Drawer, IconButton, TextLink, Combobox, ComboboxOption } from '@grafana/ui';
+import { useState, useEffect } from 'react';
+import { Stack, LinkButton, Text, Spinner, Alert, Button, useStyles2, Icon, TabsBar, Tab, TabContent, Drawer, IconButton, TextLink, Combobox, ComboboxOption, Divider, InlineField, Switch } from '@grafana/ui';
 import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
 import { useQuery } from '@tanstack/react-query';
 import { SetupWizard } from './SetupWizard';
 import { ShareForm } from './ShareForm';
+import { MCPServerCard } from './MCPServerCard';
 import { useAppTheme, AVAILABLE_THEMES, ThemeId } from '../ThemeProvider';
+import { useAppChrome } from '../AppChromeContext';
 import * as api from './api';
 
 const getStyles = (theme: GrafanaTheme2) => ({
@@ -17,6 +19,18 @@ const getStyles = (theme: GrafanaTheme2) => ({
     '& button': {
       cursor: 'pointer',
     },
+  }),
+  drawerTitle: css({
+    fontWeight: 'bolder',
+    fontSize: '0.9rem',
+    color: theme.colors.text.primary,
+    // letterSpacing: '0.42em', // for a shorter brand name
+    letterSpacing: '0.1em',
+    textTransform: 'uppercase',
+    margin: 0,
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(1),
   }),
   cardHeader: css({
     display: 'flex',
@@ -52,78 +66,11 @@ const getStyles = (theme: GrafanaTheme2) => ({
       color: theme.colors.text.link,
     },
   }),
-  mcpServer: css({
-    display: 'flex',
-    alignItems: 'center',
-    gap: theme.spacing(1),
-    cursor: 'pointer',
-    padding: theme.spacing(1),
-    marginLeft: theme.spacing(-1),
-    marginRight: theme.spacing(-1),
-    borderRadius: theme.shape.radius.default,
-    transition: theme.transitions.create(['background-color'], {
-      duration: theme.transitions.duration.short,
-    }),
-    '&:hover': {
-      backgroundColor: theme.colors.action.hover,
-    },
-    '&:focus-visible': {
-      outline: `2px solid ${theme.colors.primary.main}`,
-      outlineOffset: 2,
-    },
-    '& > *': {
-      display: 'flex',
-      alignItems: 'center',
-    },
-  }),
-  mcpServerDisconnected: css({
-    display: 'flex',
-    alignItems: 'center',
-    gap: theme.spacing(1),
-    opacity: 0.5,
-    padding: theme.spacing(1),
-    marginLeft: theme.spacing(-1),
-    marginRight: theme.spacing(-1),
-    borderRadius: theme.shape.radius.default,
-    '& > *': {
-      display: 'flex',
-      alignItems: 'center',
-    },
-  }),
-  mcpServerName: css({
-    fontWeight: 600,
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: theme.spacing(0.5),
-    minWidth: 130,
-  }),
   deploymentStatusWrapper: css({
     marginTop: theme.spacing(1),
   }),
   shareAnotherButton: css({
     marginTop: theme.spacing(1),
-  }),
-  agentIcon: css({
-    width: 16,
-    height: 16,
-    display: 'inline-block',
-    verticalAlign: 'middle',
-  }),
-  agentIconWrapper: css({
-    display: 'inline-block',
-    lineHeight: 0,
-    cursor: 'help',
-  }),
-  agentIconsContainer: css({
-    display: 'flex',
-    alignItems: 'center',
-    gap: theme.spacing(1),
-    minWidth: 48,
-    justifyContent: 'flex-start',
-  }),
-  inlineLink: css({
-    fontSize: `${theme.typography.bodySmall.fontSize} !important`,
-    lineHeight: `${theme.typography.bodySmall.lineHeight} !important`,
   }),
   mcpServerListContent: css({
     marginTop: theme.spacing(1),
@@ -135,71 +82,82 @@ const getStyles = (theme: GrafanaTheme2) => ({
     padding: theme.spacing(2, 0),
   }),
   tabContent: css({
-    padding: theme.spacing(2, 1.5),
+    padding: theme.spacing(2),
   }),
-  themeSelector: css({
-    marginBottom: theme.spacing(2),
-    paddingTop: theme.spacing(1),
+  sectionContent: css({
+    padding: theme.spacing(0.35, 0.75, 0, 0.75),
   }),
-  themeSelectorLabel: css({
-    marginBottom: theme.spacing(0.5),
-    fontSize: theme.typography.bodySmall.fontSize,
-    fontWeight: theme.typography.fontWeightMedium,
-    color: theme.colors.text.secondary,
-  }),
-  toolsList: css({
-    marginTop: theme.spacing(1),
-    marginLeft: theme.spacing(3),
-    paddingLeft: theme.spacing(2),
-    borderLeft: `2px solid ${theme.colors.border.weak}`,
-  }),
-  toolItem: css({
+  section: css({
     padding: theme.spacing(0.5, 0),
-    '&:not(:last-child)': {
-      marginBottom: theme.spacing(0.5),
-    },
   }),
-  toolName: css({
-    fontFamily: theme.typography.fontFamilyMonospace,
-    fontSize: theme.typography.bodySmall.fontSize,
+  comboboxWrapper: css({
+    maxWidth: 210,
+  }),
+  sectionTitle: css({
+    fontWeight: 550,
     color: theme.colors.text.primary,
-    fontWeight: theme.typography.fontWeightMedium,
+    fontSize: '0.9rem',
+    letterSpacing: '0.04em',
   }),
-  toolDescription: css({
-    fontSize: theme.typography.bodySmall.fontSize,
-    color: theme.colors.text.secondary,
-    marginTop: theme.spacing(0.25),
+  drawerContentWrapper: css({
+    margin: theme.spacing(-2),
   }),
-  toolParameters: css({
-    fontSize: theme.typography.bodySmall.fontSize,
-    color: theme.colors.text.secondary,
-    fontFamily: theme.typography.fontFamilyMonospace,
-    marginTop: theme.spacing(0.25),
+  clickableLabel: css({
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
   }),
-  expandIcon: css({
-    marginRight: theme.spacing(0.5),
-    transition: theme.transitions.create(['transform'], {
-      duration: theme.transitions.duration.short,
-    }),
+  clickableLabelDisabled: css({
+    cursor: 'not-allowed',
+    display: 'flex',
+    alignItems: 'center',
+    opacity: 0.4,
   }),
-  expandIconRotated: css({
-    transform: 'rotate(90deg)',
+  indentedField: css({
+    marginLeft: theme.spacing(1.5),
+    paddingLeft: theme.spacing(1.5),
+    borderLeft: `1px solid ${theme.colors.border.weak}`,
   }),
 });
+
+interface PrototypeMetadata {
+  name: string;
+  buildTime: string;
+  branch?: string;
+}
 
 export function PrototypeOverlay() {
   const styles = useStyles2(getStyles);
   const { themeId, setThemeId } = useAppTheme();
+  const { showAppChrome, setShowAppChrome, showAppToolbar, setShowAppToolbar } = useAppChrome();
   const [sharedResult, setSharedResult] = useState<api.ShareResult | null>(null);
-  const [activeTab, setActiveTab] = useState('share');
+  const [activeTab, setActiveTab] = useState('overview');
   const [drawerOpen, setDrawerOpen] = useState(true);
-  const [showFigmaHelp, setShowFigmaHelp] = useState(false);
   const [expandedServers, setExpandedServers] = useState<Set<string>>(new Set());
+  const [prototypeMetadata, setPrototypeMetadata] = useState<PrototypeMetadata | null>(null);
+
+  // In production, don't attempt API calls to local server
+  const isDev = import.meta.env.DEV;
+  const setupQueryEnabled = isDev;
+  const mcpQueryEnabled = isDev;
+
+  // Load prototype metadata (generated at build time)
+  useEffect(() => {
+    fetch('/metadata.json')
+      .then(res => res.json())
+      .then(data => setPrototypeMetadata(data))
+      .catch(() => {
+        // Fallback: extract from URL
+        const pathName = window.location.pathname.split('/').filter(Boolean).pop() || 'template';
+        setPrototypeMetadata({ name: pathName, buildTime: new Date().toISOString() });
+      });
+  }, []);
 
   // Check GitHub setup status
   const { data: setupStatus, isLoading: isLoadingSetup } = useQuery({
     queryKey: ['setup-status'],
     queryFn: api.getSetupStatus,
+    enabled: setupQueryEnabled,
     retry: false
   });
 
@@ -207,7 +165,7 @@ export function PrototypeOverlay() {
   const { data: deploymentStatus } = useQuery({
     queryKey: ['deployment-status', sharedResult?.prNumber],
     queryFn: () => api.getDeploymentStatus(sharedResult!.prNumber),
-    enabled: !!sharedResult,
+    enabled: isDev && !!sharedResult,
     refetchInterval: (query) => {
       // Stop polling when deployment is successful or failed
       const data = query.state.data;
@@ -219,9 +177,10 @@ export function PrototypeOverlay() {
   });
 
   // Poll MCP status periodically
-  const { data: mcpStatus } = useQuery({
+  const { data: mcpStatus, isLoading: isLoadingMCP } = useQuery({
     queryKey: ['mcp-status'],
     queryFn: api.getMCPStatus,
+    enabled: mcpQueryEnabled,
     refetchInterval: 10000, // Poll every 10 seconds
   });
 
@@ -265,164 +224,171 @@ export function PrototypeOverlay() {
       
       {drawerOpen && (
         <Drawer
-          title="🎨 Prototype Tool"
+          title={
+            <div className={styles.drawerTitle}>
+              <Icon name="apps" size="md" /> PROTOTYPING
+            </div>
+          }
           onClose={() => setDrawerOpen(false)}
           size="sm"
-          subtitle={setupStatus?.configured && setupStatus.username ? (
-            <div className={styles.githubStatus}>
-              <Icon name="github" size="sm" />
-              <Text variant="bodySmall">{setupStatus.username}</Text>
-            </div>
-          ) : undefined}
         >
-          <TabsBar>
-            <Tab 
-              label="Overview" 
-              active={activeTab === 'share'} 
-              onChangeTab={() => setActiveTab('share')}
-            />
-            {mcpStatus && mcpStatus.servers.length > 0 && (
-              <Tab 
-                label="MCP Servers" 
-                active={activeTab === 'mcp'} 
-                onChangeTab={() => setActiveTab('mcp')}
-                counter={mcpStatus.servers.filter(s => s.agents.length > 0).length}
-              />
+          <div className={styles.drawerContentWrapper}>
+            {isDev && (
+              <TabsBar>
+                <Tab 
+                  label="Overview" 
+                  active={activeTab === 'overview'} 
+                  onChangeTab={() => setActiveTab('overview')}
+                />
+                <Tab 
+                  label="MCP Servers" 
+                  active={activeTab === 'mcp'} 
+                  onChangeTab={() => setActiveTab('mcp')}
+                  counter={mcpStatus?.servers.filter(s => s.agents.length > 0).length}
+                />
+              </TabsBar>
             )}
-          </TabsBar>
 
-          <TabContent className={styles.tabContent}>
-            {activeTab === 'mcp' && mcpStatus && mcpStatus.servers.length > 0 && (
-              <Stack direction="column" gap={2}>
+            <TabContent className={styles.tabContent}>
+            {isDev && activeTab === 'mcp' && (
+              isLoadingMCP ? (
+                <div className={styles.loadingContainer}>
+                  <Stack gap={1} alignItems="center" justifyContent="center">
+                    <Spinner size="sm" />
+                    <Text color="secondary">Loading MCP servers...</Text>
+                  </Stack>
+                </div>
+              ) : !mcpStatus || mcpStatus.servers.length === 0 ? (
                 <Stack direction="column" gap={1}>
-                  {mcpStatus.servers.map((server) => {
-                      const isConnected = server.agents.length > 0;
-                      const isFigma = server.name.toLowerCase().includes('figma');
-                      const isExpanded = expandedServers.has(server.name);
-                      const hasTools = server.tools && server.tools.length > 0;
-                      
-                      return (
-                        <Stack key={server.name} direction="column" gap={0.5}>
-                          <div 
-                            className={isConnected ? styles.mcpServer : styles.mcpServerDisconnected}
-                            onClick={() => isConnected && hasTools && toggleServerExpanded(server.name)}
-                            onKeyDown={(e) => {
-                              if (isConnected && hasTools && (e.key === 'Enter' || e.key === ' ')) {
-                                e.preventDefault();
-                                toggleServerExpanded(server.name);
-                              }
-                            }}
-                            role={isConnected && hasTools ? 'button' : undefined}
-                            tabIndex={isConnected && hasTools ? 0 : undefined}
-                            aria-expanded={isConnected && hasTools ? isExpanded : undefined}
-                          >
-                            {isConnected && hasTools && (
-                              <Icon 
-                                name="angle-right" 
-                                size="sm"
-                                className={`${styles.expandIcon} ${isExpanded ? styles.expandIconRotated : ''}`}
-                              />
-                            )}
-                            <Icon 
-                              name={isConnected ? 'check-circle' : 'exclamation-triangle'} 
-                              size="sm"
-                              title={isConnected ? 'Connected' : 'Disconnected'}
-                            />
-                            <span className={styles.mcpServerName}>
-                              <Text variant="bodySmall">
-                                {server.name}
-                              </Text>
-                              <Text color="secondary" variant="bodySmall"> ({server.scope})</Text>
-                            </span>
-                            <div className={styles.agentIconsContainer}>
-                              {server.agents.map((agent) => (
-                                <span 
-                                  key={agent}
-                                  className={styles.agentIconWrapper}
-                                  title={`${server.name} is registered for ${agent === 'claude' ? 'Claude' : 'Cursor'}`}
-                                >
-                                  <img 
-                                    src={`/build/img/icons/custom/${agent}.svg`}
-                                    alt={agent}
-                                    className={styles.agentIcon}
-                                  />
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                          
-                          {isConnected && hasTools && isExpanded && (
-                            <div className={styles.toolsList}>
-                              {server.tools.map((tool) => (
-                                <div key={tool.name} className={styles.toolItem}>
-                                  <div className={styles.toolName}>{tool.name}</div>
-                                  {tool.description && (
-                                    <div className={styles.toolDescription}>{tool.description}</div>
-                                  )}
-                                  {tool.parameters.length > 0 && (
-                                    <div className={styles.toolParameters}>
-                                      Parameters: {tool.parameters.join(', ')}
-                                    </div>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
-                          )}
-                          {!isConnected && isFigma && (
-                            <Stack direction="column" gap={1}>
-                              <Button 
-                                variant="secondary" 
-                                size="sm" 
-                                fill="text"
-                                onClick={() => setShowFigmaHelp(!showFigmaHelp)}
-                              >
-                                {showFigmaHelp ? 'Hide' : 'Show'} connection instructions
-                              </Button>
-                              {showFigmaHelp && (
-                                <Alert title="" severity="info">
-                                  <Text variant="bodySmall">
-                                    To connect Figma Desktop, make sure the{' '}
-                                    <TextLink 
-                                      href="https://developers.figma.com/docs/figma-mcp-server/local-server-installation/#step-1-enable-the-desktop-mcp-server"
-                                      external
-                                      className={styles.inlineLink}
-                                    >
-                                      MCP server is enabled
-                                    </TextLink>
-                                    {' '}and that you've granted either Claude Code or Cursor access.
-                                  </Text>
-                                </Alert>
-                              )}
-                            </Stack>
-                          )}
-                        </Stack>
-                      );
-                  })}
+                  <Text color="secondary">No MCP servers configured.</Text>
                 </Stack>
-              </Stack>
+              ) : (
+                <Stack direction="column" gap={2}>
+                  <Stack direction="column" gap={0.5}>
+                    {mcpStatus.servers.map((server) => (
+                      <MCPServerCard
+                        key={server.name}
+                        server={server}
+                        isExpanded={expandedServers.has(server.name)}
+                        onToggleExpanded={toggleServerExpanded}
+                      />
+                    ))}
+                  </Stack>
+                </Stack>
+              )
             )}
 
-            {activeTab === 'share' && (isLoadingSetup ? (
+            {(!isDev || activeTab === 'overview') && (isLoadingSetup ? (
               <div className={styles.loadingContainer}>
                 <Stack gap={1} alignItems="center" justifyContent="center">
                   <Spinner size="sm" />
-                  <Text color="secondary">Loading setup status...</Text>
+                  <Text color="secondary">Loading environment...</Text>
                 </Stack>
               </div>
             ) : !sharedResult ? (
               <>
-                <div className={styles.themeSelector}>
-                  <div className={styles.themeSelectorLabel}>Theme</div>
-                  <Combobox
-                    options={AVAILABLE_THEMES}
-                    value={themeId}
-                    onChange={handleThemeChange}
-                    width="auto"
-                    minWidth={200}
-                  />
+                {/* Prototype section - only show if GitHub is configured or in production */}
+                {(setupStatus?.configured || !isDev) && (
+                  <>
+                    <div className={styles.section}>
+                      <Stack direction="column" gap={1.5}>
+                        <Stack direction="row" gap={1} alignItems="center">
+                          <Icon name="cube" />
+                          <Text variant="h6"><span className={styles.sectionTitle}>Prototype</span></Text>
+                        </Stack>
+                        <div className={styles.sectionContent}>
+                          <Stack direction="column" gap={1.5}>
+                            {isDev && setupStatus?.configured ? (
+                              <ShareForm onShared={handleShared} />
+                            ) : (
+                              <Text variant="bodySmall" color="secondary">
+                                {prototypeMetadata?.name || 'Loading...'}
+                              </Text>
+                            )}
+                          </Stack>
+                        </div>
+                      </Stack>
+                    </div>
+                    <Divider spacing={2.5} />
+                  </>
+                )}
+
+                {/* Appearance section - always visible */}
+                <div className={styles.section}>
+                  <Stack direction="column" gap={1.5}>
+                    <Stack direction="row" gap={1} alignItems="center">
+                      <span>🎨</span>
+                      <Text variant="h6"><span className={styles.sectionTitle}>Appearance</span></Text>
+                    </Stack>
+                    <div className={styles.sectionContent}>
+                      <Stack direction="column" gap={2.5}>
+                        <InlineField label="Theme" labelWidth={10}>
+                          <div className={styles.comboboxWrapper}>
+                            <Combobox
+                              options={AVAILABLE_THEMES}
+                              value={themeId}
+                              onChange={handleThemeChange}
+                              width={21}
+                            />
+                          </div>
+                        </InlineField>
+                        <Stack direction="column" gap={1.5}>
+                          <Stack direction="row" gap={1} alignItems="center">
+                            <Switch
+                              value={showAppChrome}
+                              onChange={(e) => setShowAppChrome(e.currentTarget.checked)}
+                            />
+                            <span 
+                              onClick={() => setShowAppChrome(!showAppChrome)}
+                              className={styles.clickableLabel}
+                            >
+                              <Text variant="bodySmall">Show app chrome</Text>
+                            </span>
+                          </Stack>
+                          <div className={styles.indentedField}>
+                            <Stack direction="row" gap={1} alignItems="center">
+                              <Switch
+                                value={showAppToolbar}
+                                onChange={(e) => setShowAppToolbar(e.currentTarget.checked)}
+                                disabled={!showAppChrome}
+                              />
+                              <span 
+                                onClick={() => showAppChrome && setShowAppToolbar(!showAppToolbar)}
+                                className={showAppChrome ? styles.clickableLabel : styles.clickableLabelDisabled}
+                              >
+                                <Text variant="bodySmall">Show app toolbar</Text>
+                              </span>
+                            </Stack>
+                          </div>
+                        </Stack>
+                      </Stack>
+                    </div>
+                  </Stack>
                 </div>
-                <SetupWizard />
-                <ShareForm onShared={handleShared} />
+
+                {/* GitHub section - dev only */}
+                {isDev && (
+                  <>
+                    <Divider spacing={2.5} />
+                    <div className={styles.section}>
+                      <Stack direction="column" gap={1.5}>
+                        <Stack direction="row" gap={1} alignItems="center">
+                          <Icon name="github" />
+                          <Text variant="h6"><span className={styles.sectionTitle}>GitHub connection</span></Text>
+                        </Stack>
+                        <div className={styles.sectionContent}>
+                          <Stack direction="column" gap={1.5}>
+                            {setupStatus?.configured ? (
+                              <Text variant="bodySmall" color="secondary">{setupStatus.username ? `@${setupStatus.username}` : 'Connected'}</Text>
+                            ) : (
+                              <SetupWizard />
+                            )}
+                          </Stack>
+                        </div>
+                      </Stack>
+                    </div>
+                  </>
+                )}
               </>
             ) : (
               <Stack direction="column" gap={2}>
@@ -505,6 +471,7 @@ export function PrototypeOverlay() {
               </Stack>
             ))}
           </TabContent>
+          </div>
         </Drawer>
       )}
     </>

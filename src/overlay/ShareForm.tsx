@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Button, Field, Input, Stack, Text, Alert } from '@grafana/ui';
+import { Button, Field, Input, Stack, Text, Alert, InlineField } from '@grafana/ui';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import * as api from './api';
 
@@ -93,32 +93,29 @@ export function ShareForm({ onShared }: ShareFormProps) {
 
   return (
     <Stack direction="column" gap={2}>
-      <Stack direction="column" gap={0.5}>
-        <Field 
-          label="Name"
-        >
+      <Stack direction="column" gap={1}>
+        <Stack direction="row" gap={1}>
           <Input
             value={name}
             onChange={(e) => handleNameChange(e.currentTarget.value)}
             placeholder="onboarding-flow..."
             disabled={isSharing}
           />
-        </Field>
+          <Button 
+            disabled={!canShare} 
+            variant="primary" 
+            size="md"
+            icon={isSharing ? 'fa fa-spinner' : 'rocket'}
+            tooltip={isSharing ? 'Sharing...' : 'Share prototype'}
+            onClick={handleShare}
+          />
+        </Stack>
 
         {validationError && validationError.includes('update') && (
           <Alert title="Prototype exists" severity="info">
             {validationError}
           </Alert>
         )}
-
-        <Button 
-          disabled={!canShare} 
-          variant="primary" 
-          size="sm"
-          onClick={handleShare}
-        >
-          {isSharing ? 'Sharing...' : 'Share prototype'}
-        </Button>
       </Stack>
 
       {shareMutation.isError && (
