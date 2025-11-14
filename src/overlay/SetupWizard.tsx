@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { Button, Text, Stack, SecretInput, Alert, TextLink, InlineToast } from '@grafana/ui';
 import { css } from '@emotion/css';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ export function SetupWizard() {
   const [token, setToken] = useState('');
   const [validationError, setValidationError] = useState('');
   const [showSuccessToast, setShowSuccessToast] = useState(false);
+  const saveButtonRef = useRef<HTMLButtonElement>(null);
 
   // Check if already configured
   const { data: setupStatus, isLoading: isLoadingSetup } = useQuery({
@@ -110,6 +111,7 @@ export function SetupWizard() {
           />
         </div>
         <Button
+          ref={saveButtonRef}
           icon={isLoading ? 'fa fa-spinner' : 'save'}
           size="md"
           variant="primary"
@@ -119,9 +121,9 @@ export function SetupWizard() {
         />
       </Stack>
 
-      {showSuccessToast && (
-        <InlineToast placement="top" referenceElement={null}>
-          <Text>Token saved successfully!</Text>
+      {showSuccessToast && saveButtonRef.current && (
+        <InlineToast placement="top" referenceElement={saveButtonRef.current}>
+          <Text>Token saved. Reloading!</Text>
         </InlineToast>
       )}
     </Stack>
