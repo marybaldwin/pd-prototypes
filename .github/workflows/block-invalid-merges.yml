@@ -46,9 +46,16 @@ jobs:
         run: |
           if [[ "$HEAD_REF" == *"__"* ]]; then
             echo "Detected prototype branch: $HEAD_REF"
-            gh api \
-              repos/${GITHUB_REPOSITORY}/issues/${GITHUB_REF##*/}/labels \
-              -f labels='["prototype", "do-not-merge"]'
+          PR_NUMBER=$(jq -r .pull_request.number "$GITHUB_EVENT_PATH")
+
+          if [[ -z "$PR_NUMBER" || "$PR_NUMBER" == "null" ]]; then
+            echo "❌ Could not determine PR number. Skipping label update."
+            exit 0
+          fi
+
+          gh api \
+            repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/labels \
+            -f labels='["prototype", "do-not-merge"]'
           else
             echo "No prototype branch detected, skipping labeling."
           fi
