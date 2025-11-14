@@ -120,8 +120,15 @@ jobs:
           $'The preview has been deployed and should be live in a few moments.\n\n'\
           $'_Deployed from commit '"$SHA_SHORT"$'_'
 
+          PR_NUMBER=$(jq -r .pull_request.number "$GITHUB_EVENT_PATH")
+
+          if [[ -z "$PR_NUMBER" || "$PR_NUMBER" == "null" ]]; then
+            echo "❌ Could not determine PR number. Skipping comment."
+            exit 0
+          fi
+
           gh api \
-            repos/${GITHUB_REPOSITORY}/issues/${GITHUB_REF##*/}/comments \
+            repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments \
             -f body="$COMMENT_BODY"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

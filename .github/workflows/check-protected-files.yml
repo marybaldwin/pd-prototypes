@@ -93,8 +93,10 @@ jobs:
           $'- Other root configuration files\n\n'\
           $'Please revert changes to protected files and only include your prototype code.\n'
 
+          PR_NUMBER=$(jq -r .pull_request.number "$GITHUB_EVENT_PATH")
+
           gh api \
-            repos/${GITHUB_REPOSITORY}/issues/${GITHUB_REF##*/}/comments \
+            repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments \
             -f body="$COMMENT_BODY"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
