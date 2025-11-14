@@ -19,6 +19,9 @@ yarn-error.log*
 
 # Tool-specific
 .claude/settings.local.json
+.cursor/rules*
+.cursorrules
+
 
 # Editor and OS-specific
 .DS_Store
@@ -32,3 +35,6 @@ build-server/
 
 # Husky and other tooling caches
 .husky/_/
+public/fonts/
+public/metadata.json
+src/**/*.js
