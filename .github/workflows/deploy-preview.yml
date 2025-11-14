@@ -11,35 +11,55 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    
-    # Only run on prototype branches
-    if: contains(github.head_ref, '__')
-    
+
     steps:
+      - name: Export branch info
+        run: |
+          echo "HEAD_REF=${GITHUB_HEAD_REF}" >> $GITHUB_ENV
+          echo "BASE_REF=${GITHUB_BASE_REF}" >> $GITHUB_ENV
+          echo "REF=${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}" >> $GITHUB_ENV
+
+      - name: Check if prototype branch
+        id: check_branch
+        run: |
+          if [[ "$HEAD_REF" == *"__"* ]]; then
+            echo "is_prototype=true" >> $GITHUB_OUTPUT
+          else
+            echo "is_prototype=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Skip non-prototype branches
+        if: steps.check_branch.outputs.is_prototype == 'false'
+        run: echo "Skipping non-prototype branch."
+
       - name: Checkout code
+        if: steps.check_branch.outputs.is_prototype == 'true'
         uses: actions/checkout@v4
         with:
-          ref: $GITHUB_HEAD_REF
+          ref: ${{ env.REF }}
 
       - name: Setup Node.js
+        if: steps.check_branch.outputs.is_prototype == 'true'
         uses: actions/setup-node@v4
         with:
           node-version: '20'
           cache: 'npm'
 
       - name: Install dependencies
+        if: steps.check_branch.outputs.is_prototype == 'true'
         run: npm ci
 
       - name: Build prototype
+        if: steps.check_branch.outputs.is_prototype == 'true'
         run: npm run build
         env:
           NODE_ENV: production
 
       - name: Extract username and prototype name
+        if: steps.check_branch.outputs.is_prototype == 'true'
         id: extract
         run: |
-          # Extract username__prototype-name pattern
-          if [[ $GITHUB_HEAD_REF =~ ^(.+)__(.+)$ ]]; then
+          if [[ "$HEAD_REF" =~ ^(.+)__(.+)$ ]]; then
             USERNAME="${BASH_REMATCH[1]}"
             PROTOTYPE="${BASH_REMATCH[2]}"
             echo "username=$USERNAME" >> $GITHUB_OUTPUT
@@ -52,12 +72,14 @@ jobs:
           fi
 
       - name: Generate user index page
+        if: steps.check_branch.outputs.is_prototype == 'true'
         run: |
           npx tsx scripts/generate-user-index.ts \
             "${{ steps.extract.outputs.username }}" \
             "$GITHUB_REPOSITORY"
 
       - name: Deploy user index to GitHub Pages
+        if: steps.check_branch.outputs.is_prototype == 'true'
         uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -66,9 +88,10 @@ jobs:
           keep_files: true
           user_name: 'github-actions[bot]'
           user_email: 'github-actions[bot]@users.noreply.github.com'
-          commit_message: 'Update index for ${{ steps.extract.outputs.username }}'
+          commit_message: "Update index for ${{ steps.extract.outputs.username }}"
 
       - name: Deploy to GitHub Pages
+        if: steps.check_branch.outputs.is_prototype == 'true'
         uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -77,55 +100,28 @@ jobs:
           keep_files: true
           user_name: 'github-actions[bot]'
           user_email: 'github-actions[bot]@users.noreply.github.com'
-          commit_message: 'Deploy ${{ steps.extract.outputs.username }}/${{ steps.extract.outputs.prototype }}'
+          commit_message: "Deploy ${{ steps.extract.outputs.username }}/${{ steps.extract.outputs.prototype }}"
 
       - name: Comment PR with preview URL
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const username = '${{ steps.extract.outputs.username }}';
-            const prototype = '${{ steps.extract.outputs.prototype }}';
-            const deployPath = '${{ steps.extract.outputs.deploy_path }}';
-            const repoName = context.repo.repo;
-            const owner = context.repo.owner;
-            const previewUrl = `https://${owner}.github.io/${repoName}/${deployPath}/`;
-            
-            const comment = [
-              '## 🎉 Prototype Preview Deployed!',
-              '',
-              `**Prototype:** ${prototype}`,
-              `**Author:** @${username}`,
-              '',
-              `**Preview URL:** ${previewUrl}`,
-              '',
-              'The preview has been deployed and should be live in a few moments.',
-              '',
-              `_Deployed from commit ${context.sha.substring(0, 7)}_`
-            ].join('\n');
+        if: steps.check_branch.outputs.is_prototype == 'true'
+        run: |
+          USERNAME="${{ steps.extract.outputs.username }}"
+          PROTOTYPE="${{ steps.extract.outputs.prototype }}"
+          DEPLOY_PATH="${{ steps.extract.outputs.deploy_path }}"
+          OWNER=$(echo "$GITHUB_REPOSITORY" | cut -d'/' -f1)
+          REPO=$(echo "$GITHUB_REPOSITORY" | cut -d'/' -f2)
+          PREVIEW_URL="https://${OWNER}.github.io/${REPO}/${DEPLOY_PATH}/"
+          SHA_SHORT=$(echo "$GITHUB_SHA" | cut -c1-7)
 
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-            });
+          COMMENT_BODY=$'## 🎉 Prototype Preview Deployed!\n\n'\
+          $'**Prototype:** '"$PROTOTYPE"$'\n'\
+          $'**Author:** @'"$USERNAME"$'\n\n'\
+          $'**Preview URL:** '"$PREVIEW_URL"$'\n\n'\
+          $'The preview has been deployed and should be live in a few moments.\n\n'\
+          $'_Deployed from commit '"$SHA_SHORT"$'_'
 
-            const botComment = comments.find(comment => 
-              comment.user.type === 'Bot' && 
-              comment.body.includes('Prototype Preview Deployed')
-            );
-
-            if (botComment) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: botComment.id,
-                body: comment
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body: comment
-              });
-            }
+          gh api \
+            repos/${GITHUB_REPOSITORY}/issues/${GITHUB_REF##*/}/comments \
+            -f body="$COMMENT_BODY"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
