@@ -1,8 +1,8 @@
 # Get current branch
 BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
 
-# If on a prototype branch, ensure only src/ files are committed
-if [[ "$BRANCH" == *"-prototype-"* ]]; then
+# If on a prototype branch (pattern: {username}__{prototype-name}), ensure only src/ files are committed
+if [[ "$BRANCH" == *"__"* ]]; then
   # Get staged files
   STAGED_FILES=$(git diff --cached --name-only)
   
