@@ -34,7 +34,7 @@ export class GitOperations {
    * Create branch name from username and prototype name
    */
   static createBranchName(username: string, prototypeName: string): string {
-    return `${username}-prototype-${prototypeName}`;
+    return `${username}__${prototypeName}`;
   }
 
   /**
@@ -187,4 +187,3 @@ export async function getRepoInfo(): Promise<{ owner: string; repo: string } | n
     return null;
   }
 }
-

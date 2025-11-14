@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-latest
     
     # Only check prototype branches
-    if: contains(github.head_ref, '-prototype-')
+    if: contains(github.head_ref, '__')
     
     steps:
       - name: Checkout code

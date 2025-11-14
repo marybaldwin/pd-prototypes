@@ -1,4 +1,4 @@
-import { writeFileSync, mkdirSync } from 'fs';
+import { writeFileSync, mkdirSync, existsSync } from 'fs';
 import { join } from 'path';
 import { execSync } from 'child_process';
 
@@ -48,6 +48,28 @@ try {
   
   console.log(`\n✅ Successfully copied ${totalCopied} official Grafana icons!`);
   
+  // Copy prototype-specific custom icons for local development
+  const prototypeIconsSource = join(process.cwd(), 'public', 'prototype-icons', 'custom');
+  const customIconsTarget = join(TARGET_BASE, 'custom');
+  
+  if (existsSync(prototypeIconsSource)) {
+    try {
+      const protoFiles = execSync(
+        `ls ${prototypeIconsSource}/*.svg 2>/dev/null || true`,
+        { encoding: 'utf8' }
+      ).trim().split('\n').filter(f => f.endsWith('.svg'));
+      
+      if (protoFiles.length > 0) {
+        protoFiles.forEach(file => {
+          execSync(`cp ${file} ${customIconsTarget}/`);
+        });
+        console.log(`\n✅ Copied ${protoFiles.length} prototype-specific custom icon(s) for local dev`);
+      }
+    } catch (error) {
+      // No custom icons, that's fine
+    }
+  }
+  
   // Cleanup
   console.log('\nCleaning up...');
   execSync(`rm -rf ${TEMP_DIR}`, { stdio: 'ignore' });
@@ -57,5 +79,3 @@ try {
   console.error('Error downloading icons:', error.message);
   process.exit(1);
 }
-
-

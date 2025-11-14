@@ -1,10 +1,10 @@
 {
   "mcpServers": {
-    "figma-desktop": {
+    "figma": {
       "type": "http",
       "url": "http://127.0.0.1:3845/mcp"
     },
-    "grafana_ui": {
+    "grafana-ui": {
       "type": "stdio",
       "command": "npx",
       "args": [

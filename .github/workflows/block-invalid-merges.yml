@@ -15,7 +15,7 @@ jobs:
           echo "Head branch: $GITHUB_HEAD_REF"
           
           # Rule 1: Prototype branches cannot merge to main
-          if [[ "$GITHUB_BASE_REF" == "main" ]] && [[ "$GITHUB_HEAD_REF" == *"-prototype-"* ]]; then
+          if [[ "$GITHUB_BASE_REF" == "main" ]] && [[ "$GITHUB_HEAD_REF" == *"__"* ]]; then
             echo "❌ ERROR: Prototype branches cannot be merged to main"
             echo "Prototype branches are for preview deployments only."
             exit 1
@@ -38,7 +38,7 @@ jobs:
           echo "✓ Branch rules check passed"
 
       - name: Add label to prototype PRs
-        if: contains(github.head_ref, '-prototype-')
+        if: contains(github.head_ref, '__')
         uses: actions/github-script@v7
         with:
           script: |

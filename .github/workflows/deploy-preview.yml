@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     
     # Only run on prototype branches
-    if: contains(github.head_ref, '-prototype-')
+    if: contains(github.head_ref, '__')
     
     steps:
       - name: Checkout code
@@ -30,9 +30,6 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Download Grafana icons
-        run: npm run download-icons
-
       - name: Build prototype
         run: npm run build
         env:
@@ -41,8 +38,8 @@ jobs:
       - name: Extract username and prototype name
         id: extract
         run: |
-          # Extract username-prototype-name pattern
-          if [[ $GITHUB_HEAD_REF =~ ^(.+)-prototype-(.+)$ ]]; then
+          # Extract username__prototype-name pattern
+          if [[ $GITHUB_HEAD_REF =~ ^(.+)__(.+)$ ]]; then
             USERNAME="${BASH_REMATCH[1]}"
             PROTOTYPE="${BASH_REMATCH[2]}"
             echo "username=$USERNAME" >> $GITHUB_OUTPUT
@@ -53,6 +50,23 @@ jobs:
             echo "❌ Invalid branch name format"
             exit 1
           fi
+
+      - name: Generate user index page
+        run: |
+          npx tsx scripts/generate-user-index.ts \
+            "${{ steps.extract.outputs.username }}" \
+            "$GITHUB_REPOSITORY"
+
+      - name: Deploy user index to GitHub Pages
+        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist-user-index
+          destination_dir: ${{ steps.extract.outputs.username }}
+          keep_files: true
+          user_name: 'github-actions[bot]'
+          user_email: 'github-actions[bot]@users.noreply.github.com'
+          commit_message: 'Update index for ${{ steps.extract.outputs.username }}'
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e

@@ -1,6 +1,7 @@
 # Node and build artifacts
 node_modules
 dist
+dist-user-index
 
 # Downloaded icon assets (treated like dependencies)
 public/build/
@@ -16,6 +17,12 @@ yarn-error.log*
 .cache/
 .tmp/
 
+# Tool-specific
+.claude/settings.local.json
+.cursor/rules*
+.cursorrules
+
+
 # Editor and OS-specific
 .DS_Store
 Thumbs.db
@@ -28,3 +35,6 @@ build-server/
 
 # Husky and other tooling caches
 .husky/_/
+public/fonts/
+public/metadata.json
+src/**/*.js

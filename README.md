@@ -42,17 +42,27 @@ A local prototyping setup to quickly build and share interactive prototypes. Dev
    - Changes auto-reload in the browser
 
 5. **Share Your Prototype**
-   - Enter a prototype name (e.g., `checkout-flow`)
+   - Enter a prototype name (e.g., `onboarding-flow`)
    - Click "Share prototype"
    - The overlay shows your PR link and preview URL
    - Preview URL: `https://<org>.github.io/<repo>/<username>/<prototype-name>/`
 
 ## How It Works
 
-1. **Sharing** creates a branch named `{username}-prototype-{name}`
+1. **Sharing** creates a branch named `{username}__{prototype-name}`
 2. **GitHub Actions** automatically builds and deploys to `gh-pages`
 3. **Each prototype** gets deployed to `/{username}/{prototype-name}/`
-4. **Updates** to the same prototype name update the existing PR and deployment
+4. **User index page** is automatically generated at `/{username}/` listing all your prototypes
+5. **Updates** to the same prototype name update the existing PR and deployment
+
+### User Index Pages
+
+Each user automatically gets an index page listing all their prototypes:
+
+- **Your index URL**: `https://<org>.github.io/<repo>/<username>/`
+- **Automatically updated** whenever you deploy a new prototype
+- **Lightweight design** with direct links to each prototype
+- **Example**: If `alice` creates prototypes `onboarding-flow` and `dashboard-redesign`, visiting `https://<org>.github.io/<repo>/alice/` shows both prototypes with clickable links
 
 ## Project Structure
 
@@ -88,7 +98,7 @@ server/               # 🔒 Infrastructure - Backend API
 - `npm run dev` - Start both Vite and server in watch mode
 - `npm run build` - Build production bundle
 - `npm run preview` - Preview production build locally
-- `npm run download-icons` - Download latest Grafana icons (runs automatically on install)
+- `npm run sync-icons` - Sync Grafana icons and copy custom icons (runs automatically on install)
 
 ## Icon Management
 
@@ -98,16 +108,51 @@ Grafana icons are **downloaded automatically** during `npm install` and are **no
 - **Always fetches the latest icons** from the official Grafana repository
 - **Speeds up branching and cloning** since icons aren't duplicated across prototype branches
 
-Icons are stored in `public/build/img/icons/` and are automatically downloaded:
+### Local Development
+
+Icons are stored in `public/build/img/icons/` (served at `/build/img/icons/`) and are automatically synced:
 - During `npm install` (via postinstall hook)
-- In CI/CD workflows before building
-- On-demand via `npm run download-icons`
+- On-demand via `npm run sync-icons`
+
+### Production Deployment
+
+Icons are **shared across all prototypes** to reduce duplication:
+
+- **Shared assets workflow** deploys icons once to `/build/img/icons/` at the root of GitHub Pages
+- **Prototype builds** reference the shared icons via absolute paths
+- **Benefit**: ~1,462 icons (~5-10MB) deployed once instead of per-prototype
+
+The shared assets workflow (`deploy-shared-assets.yml`) runs:
+- Automatically on pushes to `main` branch
+- Manually via "Actions" → "Deploy Shared Assets" → "Run workflow"
+
+**First-time setup**: Run the shared assets workflow once before deploying prototypes.
+
+### Prototype-Specific Custom Icons
+
+Add your own custom icons that are specific to YOUR prototype:
+
+1. Place SVG files in `public/custom-icons/`
+2. For local dev: Run `npm run sync-icons` to make them available
+3. Use them in components: `<Icon name="my-custom-icon" />`
+
+**How it works:**
+- **Grafana's ~1,462 icons** → Shared at root (all prototypes use these)
+- **Your custom icons** → Bundled only with your prototype
+
+Custom icons are:
+- Committed to git (safe in your prototype branch)
+- Automatically bundled in your prototype's deployment
+- Won't conflict with other prototypes' custom icons
+- Grafana's shared icons are still available to your prototype
+
+See `public/custom-icons/README.md` for details.
 
 ## Branch Naming Convention
 
-All prototype branches follow the pattern: `{github-username}-prototype-{prototype-name}`
+All prototype branches follow the pattern: `{github-username}__{prototype-name}`
 
-Example: `alice-prototype-checkout-flow`
+Example: `alice__onboarding-flow`
 
 ## Security Notes
 

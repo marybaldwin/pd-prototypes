@@ -242,7 +242,7 @@ https://${this.config.owner}.github.io/${this.config.repo}/${username}/${prototy
       if (latestRun.status === 'completed') {
         if (latestRun.conclusion === 'success') {
           // Construct preview URL
-          const match = pr.head.ref.match(/^(.+?)-prototype-(.+)$/);
+          const match = pr.head.ref.match(/^(.+?)__(.+)$/);
           if (match) {
             const [, username, prototypeName] = match;
             const url = `https://${this.config.owner}.github.io/${this.config.repo}/${username}/${prototypeName}/`;
@@ -277,4 +277,3 @@ https://${this.config.owner}.github.io/${this.config.repo}/${username}/${prototy
     }
   }
 }
-

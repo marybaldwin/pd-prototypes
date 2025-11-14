@@ -1,14 +1,14 @@
 {
   "mcpServers": {
-    "Figma Desktop": {
-      "url": "http://127.0.0.1:3845/mcp"
-    },
     "grafana-ui": {
       "command": "npx",
       "args": ["@shelldandy/grafana-ui-mcp-server"],
       "env": {
         "GITHUB_PERSONAL_ACCESS_TOKEN": "${env:GITHUB_TOKEN}"
       }
+    },
+    "figma": {
+      "url": "http://127.0.0.1:3845/mcp"
     }
   }
 }
