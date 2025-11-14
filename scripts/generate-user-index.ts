@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Generates an index.html page for a user that lists all their prototypes
- * Usage: tsx scripts/generate-user-index.ts <username> <repo-owner> <repo-name>
+ * Usage: tsx scripts/generate-user-index.ts <username> <owner/repo>
  */
 
 import * as fs from 'fs';
@@ -9,11 +9,16 @@ import * as path from 'path';
 import { execSync } from 'child_process';
 
 const username = process.argv[2];
-const repoOwner = process.argv[3];
-const repoName = process.argv[4];
+const repository = process.argv[3];
 
-if (!username || !repoOwner || !repoName) {
-  console.error('Usage: tsx scripts/generate-user-index.ts <username> <repo-owner> <repo-name>');
+if (!username || !repository) {
+  console.error('Usage: tsx scripts/generate-user-index.ts <username> <owner/repo>');
+  process.exit(1);
+}
+
+const [repoOwner, repoName] = repository.split('/');
+if (!repoOwner || !repoName) {
+  console.error('Invalid repository format. Expected: owner/repo');
   process.exit(1);
 }
 

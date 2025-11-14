@@ -55,8 +55,7 @@ jobs:
         run: |
           npx tsx scripts/generate-user-index.ts \
             "${{ steps.extract.outputs.username }}" \
-            "${{ github.repository_owner }}" \
-            "${{ github.event.repository.name }}"
+            "$GITHUB_REPOSITORY"
 
       - name: Deploy user index to GitHub Pages
         uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
@@ -90,7 +89,6 @@ jobs:
             const repoName = context.repo.repo;
             const owner = context.repo.owner;
             const previewUrl = `https://${owner}.github.io/${repoName}/${deployPath}/`;
-            const userIndexUrl = `https://${owner}.github.io/${repoName}/${username}/`;
             
             const comment = [
               '## 🎉 Prototype Preview Deployed!',
@@ -99,7 +97,6 @@ jobs:
               `**Author:** @${username}`,
               '',
               `**Preview URL:** ${previewUrl}`,
-              `**All prototypes by @${username}:** ${userIndexUrl}`,
               '',
               'The preview has been deployed and should be live in a few moments.',
               '',
