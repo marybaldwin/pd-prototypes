@@ -28,7 +28,7 @@ jobs:
         run: npm run sync-icons
       
       - name: Deploy icons to root of gh-pages
-        uses: peaceiris/actions-gh-pages@@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
+        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./public/build
