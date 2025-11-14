@@ -9,27 +9,32 @@ jobs:
     runs-on: ubuntu-latest
     
     steps:
+      - name: Export branch info
+        run: |
+          echo "BASE_REF=${GITHUB_BASE_REF}" >> $GITHUB_ENV
+          echo "HEAD_REF=${GITHUB_HEAD_REF}" >> $GITHUB_ENV
+
       - name: Check branch rules
         run: |
-          echo "Base branch: $GITHUB_BASE_REF"
-          echo "Head branch: $GITHUB_HEAD_REF"
+          echo "Base branch: $BASE_REF"
+          echo "Head branch: $HEAD_REF"
           
           # Rule 1: Prototype branches cannot merge to main
-          if [[ "$GITHUB_BASE_REF" == "main" ]] && [[ "$GITHUB_HEAD_REF" == *"__"* ]]; then
+          if [[ "$BASE_REF" == "main" ]] && [[ "$HEAD_REF" == *"__"* ]]; then
             echo "❌ ERROR: Prototype branches cannot be merged to main"
             echo "Prototype branches are for preview deployments only."
             exit 1
           fi
           
           # Rule 2: gh-pages branch cannot be merged anywhere
-          if [[ "$HEAD_BRANCH" == "gh-pages" ]]; then
+          if [[ "$HEAD_REF" == "gh-pages" ]]; then
             echo "❌ ERROR: gh-pages branch cannot be merged"
             echo "This branch is managed by GitHub Actions only."
             exit 1
           fi
           
           # Rule 3: Cannot merge into gh-pages
-          if [[ "$GITHUB_BASE_REF" == "gh-pages" ]]; then
+          if [[ "$BASE_REF" == "gh-pages" ]]; then
             echo "❌ ERROR: Cannot merge into gh-pages"
             echo "This branch is managed by GitHub Actions only."
             exit 1
@@ -38,13 +43,14 @@ jobs:
           echo "✓ Branch rules check passed"
 
       - name: Add label to prototype PRs
-        if: contains(github.head_ref, '__')
-        uses: actions/github-script@v7
-        with:
-          script: |
-            await github.rest.issues.addLabels({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              labels: ['prototype', 'do-not-merge']
-            });
+        run: |
+          if [[ "$HEAD_REF" == *"__"* ]]; then
+            echo "Detected prototype branch: $HEAD_REF"
+            gh api \
+              repos/${GITHUB_REPOSITORY}/issues/${GITHUB_REF##*/}/labels \
+              -f labels='["prototype", "do-not-merge"]'
+          else
+            echo "No prototype branch detected, skipping labeling."
+          fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
