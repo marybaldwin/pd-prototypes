@@ -312,7 +312,7 @@ function parseMcpListOutput(output: string, agent: 'claude' | 'cursor'): any[] {
 }
 
 // Helper function to get tools for an MCP server
-async function getMcpServerTools(serverName: string, configuredServers: Map<string, any>): Promise<any[]> {
+async function getMcpServerTools(serverName: string, configuredServers: Map<string, any>): Promise<{ tools: any[]; healthy: boolean }> {
   // Method 1: Try cursor-agent first (works if Cursor is running and server is connected)
   try {
     const output = execSync(`cursor-agent mcp list-tools "${serverName}"`, {
@@ -394,7 +394,7 @@ async function getMcpServerTools(serverName: string, configuredServers: Map<stri
       tools.push(currentTool);
     }
     
-    return tools;
+    return { tools, healthy: true };
   } catch (cursorError: any) {
     console.log(`cursor-agent failed for ${serverName}, trying direct stdio connection...`);
   }
@@ -417,7 +417,7 @@ async function getMcpServerTools(serverName: string, configuredServers: Map<stri
     console.log(`Claude MCP inspect failed for ${serverName}:`, error.message);
   }
 
-  return [];
+  return { tools: [], healthy: false };
 }
 
 // API: Get MCP server status
@@ -559,10 +559,14 @@ app.get('/api/mcp-status', async (_req, res) => {
     const serversWithTools = await Promise.all(
       servers.map(async (server) => {
         if (server.connected) {
-          const tools = await getMcpServerTools(server.name, configuredServers);
-          return { ...server, tools };
+          const { tools, healthy } = await getMcpServerTools(server.name, configuredServers);
+          return { 
+            ...server, 
+            tools,
+            healthy  // true = actively connected, false = registered but failing
+          };
         }
-        return { ...server, tools: [] };
+        return { ...server, tools: [], healthy: false };
       })
     );
 
