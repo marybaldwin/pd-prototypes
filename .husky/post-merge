@@ -1,4 +1,1 @@
-#!/usr/bin/env sh
-. "$(dirname -- "$0")/_/husky.sh"
-
-node scripts/ensure-deps-if-changed.ts
+npx tsx scripts/ensure-deps-if-changed.ts
