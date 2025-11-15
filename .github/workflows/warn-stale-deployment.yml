@@ -1,0 +1,51 @@
+name: Warn Stale Deployment
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  warn:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Check if prototype branch
+        run: |
+          BRANCH=$(jq -r .pull_request.head.ref "$GITHUB_EVENT_PATH")
+          
+          if [[ "$BRANCH" != *"__"* ]]; then
+            echo "Not a prototype branch, skipping"
+            exit 0
+          fi
+          
+          echo "BRANCH=$BRANCH" >> $GITHUB_ENV
+      
+      - name: Extract username and prototype
+        run: |
+          if [[ "$BRANCH" =~ ^(.+)__(.+)$ ]]; then
+            USERNAME="${BASH_REMATCH[1]}"
+            PROTOTYPE="${BASH_REMATCH[2]}"
+            echo "USERNAME=$USERNAME" >> $GITHUB_ENV
+            echo "PROTOTYPE=$PROTOTYPE" >> $GITHUB_ENV
+          else
+            echo "Invalid branch format, skipping"
+            exit 0
+          fi
+      
+      - name: Comment on PR
+        run: |
+          OWNER=$(echo "$GITHUB_REPOSITORY" | cut -d'/' -f1)
+          REPO=$(echo "$GITHUB_REPOSITORY" | cut -d'/' -f2)
+          DEPLOY_URL="https://${OWNER}.github.io/${REPO}/${USERNAME}/${PROTOTYPE}/"
+          PR_NUMBER=$(jq -r .pull_request.number "$GITHUB_EVENT_PATH")
+          printf '%s\n\n%s\n%s\n\n%s' \
+            "⚠️ **Prototype Still Deployed**" \
+            "This PR is now closed, but your prototype is still live at:" \
+            "${DEPLOY_URL}" \
+            "Reply with \`/delete\` to remove it from GitHub Pages." \
+            | jq -Rs '{body: .}' | gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/comments --input -
+        env:
+          GH_TOKEN: $GITHUB_TOKEN
