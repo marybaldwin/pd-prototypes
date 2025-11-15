@@ -129,8 +129,8 @@ jobs:
       
       - name: Regenerate user index
         run: |
-          # Clone main to get scripts
-          git clone --depth 1 "https://github.com/$GITHUB_REPOSITORY.git" temp
+          # Clone main to get scripts (using token for authentication)
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" temp
           cd temp
           npm ci
           npx tsx scripts/generate-user-index.ts "$USERNAME" "$GITHUB_REPOSITORY"
@@ -144,6 +144,8 @@ jobs:
             git commit -m "Update index for $USERNAME"
             git push
           fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       
       - name: Create audit log
         if: env.IS_ADMIN_ACTION == 'true'
