@@ -1,0 +1,78 @@
+name: Manage Collaboration
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+  pull-requests: write
+
+jobs:
+  grant_access:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Check for allow command
+        run: |
+          COMMENT=$(jq -r .comment.body "$GITHUB_EVENT_PATH")
+          
+          if [[ "$COMMENT" =~ ^/allow-collaborator[[:space:]]+@([a-zA-Z0-9-]+) ]]; then
+            COLLABORATOR="${BASH_REMATCH[1]}"
+            echo "COLLABORATOR=$COLLABORATOR" >> $GITHUB_ENV
+            echo "GRANT_ACCESS=true" >> $GITHUB_ENV
+          else
+            echo "Not an allow-collaborator command, skipping"
+            exit 0
+          fi
+      
+      - name: Check if on PR
+        if: env.GRANT_ACCESS == 'true'
+        run: |
+          if ! jq -e .issue.pull_request "$GITHUB_EVENT_PATH" > /dev/null; then
+            echo "Not on a pull request, skipping"
+            exit 0
+          fi
+      
+      - name: Verify commenter is branch owner
+        if: env.GRANT_ACCESS == 'true'
+        run: |
+          PR_NUMBER=$(jq -r .issue.number "$GITHUB_EVENT_PATH")
+          COMMENTER=$(jq -r .comment.user.login "$GITHUB_EVENT_PATH")
+          
+          echo "PR_NUMBER=$PR_NUMBER" >> $GITHUB_ENV
+          echo "COMMENTER=$COMMENTER" >> $GITHUB_ENV
+          
+          # Get branch name from PR
+          BRANCH=$(gh api repos/"$GITHUB_REPOSITORY"/pulls/"$PR_NUMBER" --jq '.head.ref')
+          echo "BRANCH=$BRANCH" >> $GITHUB_ENV
+          
+          # Extract branch owner
+          if [[ "$BRANCH" =~ ^(.+)__(.+)$ ]]; then
+            BRANCH_USER="${BASH_REMATCH[1]}"
+            echo "BRANCH_USER=$BRANCH_USER" >> $GITHUB_ENV
+          else
+            echo "Not a prototype branch, skipping"
+            exit 0
+          fi
+          
+          if [[ "$COMMENTER" != "$BRANCH_USER" ]]; then
+            gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/comments \
+              -f body="❌ Only the branch owner (@${BRANCH_USER}) can grant collaboration access."
+            exit 1
+          fi
+          
+          echo "✓ Commenter is branch owner"
+        env:
+          GH_TOKEN: $GITHUB_TOKEN
+      
+      - name: Add collaboration label
+        if: env.GRANT_ACCESS == 'true'
+        run: |
+          gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/labels -f labels[]="collab:$COLLABORATOR"
+          printf '%s\n\n%s' \
+            "✅ Collaboration granted to @${COLLABORATOR}" \
+            "They can now push to this branch. Future pushes will not be rolled back." \
+            | jq -Rs '{body: .}' | gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/comments --input -
+        env:
+          GH_TOKEN: $GITHUB_TOKEN
