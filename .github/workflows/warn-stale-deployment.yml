@@ -36,6 +36,7 @@ jobs:
           fi
       
       - name: Comment on PR
+        if: env.USERNAME != '' && env.PROTOTYPE != ''
         run: |
           OWNER=$(echo "$GITHUB_REPOSITORY" | cut -d'/' -f1)
           REPO=$(echo "$GITHUB_REPOSITORY" | cut -d'/' -f2)
