@@ -55,6 +55,26 @@ jobs:
         env:
           NODE_ENV: production
 
+      - name: Check build size
+        if: steps.check_branch.outputs.is_prototype == 'true'
+        run: |
+          SIZE_MB=$(du -sm dist | cut -f1)
+          MAX_SIZE=50
+          
+          echo "Build size: ${SIZE_MB}MB"
+          
+          if [ $SIZE_MB -gt $MAX_SIZE ]; then
+            echo "❌ Build size (${SIZE_MB}MB) exceeds limit (${MAX_SIZE}MB)"
+            echo ""
+            echo "Please reduce your prototype size by:"
+            echo "- Optimizing images (use WebP, compress PNGs)"
+            echo "- Removing large assets (videos, datasets)"
+            echo "- Using external CDN links instead of bundling"
+            exit 1
+          fi
+          
+          echo "✓ Build size OK (${SIZE_MB}MB / ${MAX_SIZE}MB)"
+
       - name: Extract username and prototype name
         if: steps.check_branch.outputs.is_prototype == 'true'
         id: extract
@@ -71,27 +91,28 @@ jobs:
             exit 1
           fi
 
-      - name: Generate user index page
+      - name: Export PR author
         if: steps.check_branch.outputs.is_prototype == 'true'
         run: |
-          npx tsx scripts/generate-user-index.ts \
-            "${{ steps.extract.outputs.username }}" \
-            "$GITHUB_REPOSITORY"
+          PR_AUTHOR=$(jq -r .pull_request.user.login "$GITHUB_EVENT_PATH")
+          echo "PR_AUTHOR=$PR_AUTHOR" >> $GITHUB_ENV
 
-      - name: Deploy user index to GitHub Pages
+      - name: Verify branch ownership for deployment
         if: steps.check_branch.outputs.is_prototype == 'true'
-        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./dist-user-index
-          destination_dir: ${{ steps.extract.outputs.username }}
-          keep_files: true
-          user_name: 'github-actions[bot]'
-          user_email: 'github-actions[bot]@users.noreply.github.com'
-          commit_message: "Update index for ${{ steps.extract.outputs.username }}"
+        run: |
+          BRANCH_USER="${{ steps.extract.outputs.username }}"
+          
+          if [[ "$BRANCH_USER" != "$PR_AUTHOR" ]]; then
+            echo "❌ SECURITY: Branch username ($BRANCH_USER) doesn't match PR author ($PR_AUTHOR)"
+            echo "Branch name must start with your GitHub username: ${PR_AUTHOR}__prototype-name"
+            exit 1
+          fi
+          
+          echo "✓ Branch ownership verified: $PR_AUTHOR"
 
-      - name: Deploy to GitHub Pages
+      - name: Deploy prototype to GitHub Pages
         if: steps.check_branch.outputs.is_prototype == 'true'
+        id: deploy_prototype
         uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
@@ -101,6 +122,31 @@ jobs:
           user_name: 'github-actions[bot]'
           user_email: 'github-actions[bot]@users.noreply.github.com'
           commit_message: "Deploy ${{ steps.extract.outputs.username }}/${{ steps.extract.outputs.prototype }}"
+
+      - name: Check prototype deployment status
+        if: steps.check_branch.outputs.is_prototype == 'true' && success()
+        run: |
+          echo "PROTOTYPE_DEPLOYED=true" >> $GITHUB_ENV
+          echo "✓ Prototype deployed successfully"
+
+      - name: Generate user index page
+        if: steps.check_branch.outputs.is_prototype == 'true' && env.PROTOTYPE_DEPLOYED == 'true'
+        run: |
+          npx tsx scripts/generate-user-index.ts \
+            "${{ steps.extract.outputs.username }}" \
+            "$GITHUB_REPOSITORY"
+
+      - name: Deploy user index to GitHub Pages
+        if: steps.check_branch.outputs.is_prototype == 'true' && env.PROTOTYPE_DEPLOYED == 'true'
+        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist-user-index
+          destination_dir: ${{ steps.extract.outputs.username }}
+          keep_files: true
+          user_name: 'github-actions[bot]'
+          user_email: 'github-actions[bot]@users.noreply.github.com'
+          commit_message: "Update index for ${{ steps.extract.outputs.username }}"
 
       - name: Comment PR with preview URL
         if: steps.check_branch.outputs.is_prototype == 'true'
@@ -117,7 +163,7 @@ jobs:
           $'**Prototype:** '"$PROTOTYPE"$'\n'\
           $'**Author:** @'"$USERNAME"$'\n\n'\
           $'**Preview URL:** '"$PREVIEW_URL"$'\n\n'\
-          $'The preview has been deployed and should be live in a few moments.\n\n'\
+          $'⏱️ **Note:** GitHub Pages may take 1-2 minutes to update. If you see a 404, wait a moment and refresh.\n\n'\
           $'_Deployed from commit '"$SHA_SHORT"$'_'
 
           PR_NUMBER=$(jq -r .pull_request.number "$GITHUB_EVENT_PATH")
@@ -130,5 +176,21 @@ jobs:
           gh api \
             repos/${GITHUB_REPOSITORY}/issues/${PR_NUMBER}/comments \
             -f body="$COMMENT_BODY"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Notify deployment failure
+        if: always() && steps.check_branch.outputs.is_prototype == 'true' && failure()
+        run: |
+          PR_NUMBER=$(jq -r .pull_request.number "$GITHUB_EVENT_PATH")
+          if [[ -z "$PR_NUMBER" || "$PR_NUMBER" == "null" ]]; then
+            echo "Could not determine PR number, skipping failure notification"
+            exit 0
+          fi
+          WORKFLOW_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          printf '%s\n\n%s' \
+            "❌ **Deployment Failed**" \
+            "The prototype deployment encountered an error. Please check the [workflow logs](${WORKFLOW_URL}) for details." \
+            | jq -Rs '{body: .}' | gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/comments --input -
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
