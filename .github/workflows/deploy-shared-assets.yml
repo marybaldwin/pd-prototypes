@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  deploy-icons:
+  deploy-shared-assets:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -27,6 +27,9 @@ jobs:
       - name: Sync icons
         run: npm run sync-icons
       
+      - name: Download fonts
+        run: npm run download-fonts
+      
       - name: Deploy icons to root of gh-pages
         uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
         with:
@@ -37,3 +40,29 @@ jobs:
           user_name: 'github-actions[bot]'
           user_email: 'github-actions[bot]@users.noreply.github.com'
           commit_message: 'Deploy shared assets (icons)'
+      
+      - name: Deploy fonts to root of gh-pages
+        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./public/fonts
+          destination_dir: fonts
+          keep_files: true
+          user_name: 'github-actions[bot]'
+          user_email: 'github-actions[bot]@users.noreply.github.com'
+          commit_message: 'Deploy shared assets (fonts)'
+      
+      - name: Create default metadata.json
+        run: |
+          echo '{}' > ./public/metadata.json
+      
+      - name: Deploy metadata to root of gh-pages
+        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./public
+          destination_dir: .
+          keep_files: true
+          user_name: 'github-actions[bot]'
+          user_email: 'github-actions[bot]@users.noreply.github.com'
+          commit_message: 'Deploy shared assets (metadata)'
