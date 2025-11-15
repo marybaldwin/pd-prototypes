@@ -48,4 +48,4 @@ jobs:
             "Reply with \`/delete\` to remove it from GitHub Pages." \
             | jq -Rs '{body: .}' | gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/comments --input -
         env:
-          GH_TOKEN: $GITHUB_TOKEN
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

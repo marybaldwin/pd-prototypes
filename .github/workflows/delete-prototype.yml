@@ -42,7 +42,7 @@ jobs:
           echo "PR_AUTHOR=$PR_AUTHOR" >> $GITHUB_ENV
           echo "BRANCH=$BRANCH" >> $GITHUB_ENV
         env:
-          GH_TOKEN: $GITHUB_TOKEN
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       
       - name: Extract username from branch
         run: |
@@ -84,7 +84,7 @@ jobs:
             echo "IS_ADMIN_ACTION=false" >> $GITHUB_ENV
           fi
         env:
-          GH_TOKEN: $GITHUB_TOKEN
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       
       - name: Checkout gh-pages
         uses: actions/checkout@v4
@@ -151,4 +151,4 @@ jobs:
             "The prototype has been removed from GitHub Pages and your index has been updated." \
             | jq -Rs '{body: .}' | gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/comments --input -
         env:
-          GH_TOKEN: $GITHUB_TOKEN
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
