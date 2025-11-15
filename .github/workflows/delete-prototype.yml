@@ -1,0 +1,154 @@
+name: Delete Prototype
+
+on:
+  issue_comment:
+    types: [created]
+
+jobs:
+  delete:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    
+    steps:
+      - name: Check if delete command
+        run: |
+          COMMENT_BODY=$(jq -r .comment.body "$GITHUB_EVENT_PATH")
+          if [[ "$COMMENT_BODY" != *"/delete"* ]]; then
+            echo "Not a delete command, skipping"
+            exit 0
+          fi
+          
+          # Check if this is on a PR
+          if ! jq -e .issue.pull_request "$GITHUB_EVENT_PATH" > /dev/null; then
+            echo "Not on a pull request, skipping"
+            exit 0
+          fi
+      
+      - name: Export event data
+        run: |
+          PR_NUMBER=$(jq -r .issue.number "$GITHUB_EVENT_PATH")
+          COMMENTER=$(jq -r .comment.user.login "$GITHUB_EVENT_PATH")
+          
+          echo "PR_NUMBER=$PR_NUMBER" >> $GITHUB_ENV
+          echo "COMMENTER=$COMMENTER" >> $GITHUB_ENV
+      
+      - name: Get PR details
+        run: |
+          PR_AUTHOR=$(gh api repos/"$GITHUB_REPOSITORY"/pulls/"$PR_NUMBER" --jq '.user.login')
+          BRANCH=$(gh api repos/"$GITHUB_REPOSITORY"/pulls/"$PR_NUMBER" --jq '.head.ref')
+          
+          echo "PR_AUTHOR=$PR_AUTHOR" >> $GITHUB_ENV
+          echo "BRANCH=$BRANCH" >> $GITHUB_ENV
+        env:
+          GH_TOKEN: $GITHUB_TOKEN
+      
+      - name: Extract username from branch
+        run: |
+          if [[ "$BRANCH" =~ ^(.+)__(.+)$ ]]; then
+            USERNAME="${BASH_REMATCH[1]}"
+            PROTOTYPE="${BASH_REMATCH[2]}"
+            echo "USERNAME=$USERNAME" >> $GITHUB_ENV
+            echo "PROTOTYPE=$PROTOTYPE" >> $GITHUB_ENV
+          else
+            echo "❌ Invalid branch format: $BRANCH"
+            exit 1
+          fi
+      
+      - name: Verify permissions
+        run: |
+          # Check if commenter is PR author
+          IS_OWNER=false
+          if [[ "$COMMENTER" == "$PR_AUTHOR" && "$USERNAME" == "$COMMENTER" ]]; then
+            IS_OWNER=true
+          fi
+          
+          # Check if commenter is admin
+          PERMISSION=$(gh api repos/"$GITHUB_REPOSITORY"/collaborators/"$COMMENTER"/permission --jq '.permission')
+          IS_ADMIN=false
+          if [[ "$PERMISSION" == "admin" || "$PERMISSION" == "maintain" ]]; then
+            IS_ADMIN=true
+          fi
+          
+          if [[ "$IS_OWNER" == "false" && "$IS_ADMIN" == "false" ]]; then
+            echo "❌ Only the prototype owner ($PR_AUTHOR) or admins can delete"
+            exit 1
+          fi
+          
+          # Log admin deletions for audit
+          if [[ "$IS_ADMIN" == "true" && "$COMMENTER" != "$PR_AUTHOR" ]]; then
+            echo "🔒 AUDIT: Admin $COMMENTER deleted $USERNAME's prototype"
+            echo "IS_ADMIN_ACTION=true" >> $GITHUB_ENV
+          else
+            echo "IS_ADMIN_ACTION=false" >> $GITHUB_ENV
+          fi
+        env:
+          GH_TOKEN: $GITHUB_TOKEN
+      
+      - name: Checkout gh-pages
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          fetch-depth: 0
+      
+      - name: Delete prototype
+        run: |
+          if [ -d "$USERNAME/$PROTOTYPE" ]; then
+            rm -rf "$USERNAME/$PROTOTYPE"
+            echo "✓ Deleted $USERNAME/$PROTOTYPE"
+          else
+            echo "⚠️ Prototype not found (may already be deleted)"
+          fi
+          
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Delete $USERNAME/$PROTOTYPE" || echo "Nothing to commit"
+          git push
+      
+      - name: Regenerate user index
+        run: |
+          # Clone main to get scripts
+          git clone --depth 1 "https://github.com/$GITHUB_REPOSITORY.git" temp
+          cd temp
+          npm ci
+          npx tsx scripts/generate-user-index.ts "$USERNAME" "$GITHUB_REPOSITORY"
+          
+          # Deploy updated index
+          cd ..
+          if [ -f "temp/dist-user-index/index.html" ]; then
+            mkdir -p "$USERNAME"
+            cp temp/dist-user-index/index.html "$USERNAME/index.html"
+            git add "$USERNAME/index.html"
+            git commit -m "Update index for $USERNAME"
+            git push
+          fi
+      
+      - name: Create audit log
+        if: env.IS_ADMIN_ACTION == 'true'
+        run: |
+          mkdir -p .audit-log
+          DATE=$(date -u +"%Y-%m-%d-%H%M%S")
+          cat > ".audit-log/${DATE}-${USERNAME}-${PROTOTYPE}-deleted.json" << EOF
+          {
+            "prototype": "${USERNAME}/${PROTOTYPE}",
+            "deletedBy": "${COMMENTER}",
+            "deletedAt": "$(date -u +"%Y-%m-%dT%H:%M:%SZ")",
+            "reason": "user-requested",
+            "prNumber": ${PR_NUMBER},
+            "isAdminAction": true
+          }
+          EOF
+          git add .audit-log/
+          git commit -m "Audit: Admin deletion by ${COMMENTER}"
+          git push
+      
+      - name: Comment success
+        run: |
+          printf '%s\n\n%s' \
+            "✅ **Prototype deleted!**" \
+            "The prototype has been removed from GitHub Pages and your index has been updated." \
+            | jq -Rs '{body: .}' | gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/comments --input -
+        env:
+          GH_TOKEN: $GITHUB_TOKEN
