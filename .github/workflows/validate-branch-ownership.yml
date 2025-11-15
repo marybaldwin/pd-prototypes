@@ -1,0 +1,103 @@
+name: Validate Branch Ownership
+
+on:
+  push:
+    branches:
+      - '**__*'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      
+      - name: Check branch ownership
+        run: |
+          BRANCH="$GITHUB_REF_NAME"
+          PUSHER="$GITHUB_ACTOR"
+          BRANCH_USER="${BRANCH%%__*}"
+          
+          echo "Branch: $BRANCH"
+          echo "Pusher: $PUSHER"
+          echo "Branch owner: $BRANCH_USER"
+          
+          # Check if pusher is branch owner
+          if [[ "$BRANCH_USER" == "$PUSHER" ]]; then
+            echo "✓ Valid: Owner pushing to own branch"
+            exit 0
+          fi
+          
+          # Check if pusher is admin
+          PERMISSION=$(gh api repos/"$GITHUB_REPOSITORY"/collaborators/"$PUSHER"/permission --jq '.permission')
+          if [[ "$PERMISSION" == "admin" ]]; then
+            echo "✓ Valid: Admin push"
+            exit 0
+          fi
+          
+          echo "UNAUTHORIZED=true" >> $GITHUB_ENV
+          echo "BRANCH_USER=$BRANCH_USER" >> $GITHUB_ENV
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Check for collaboration permission
+        if: env.UNAUTHORIZED == 'true'
+        run: |
+          # Find PR for this branch
+          PR_NUMBER=$(gh api repos/"$GITHUB_REPOSITORY"/pulls \
+            --jq ".[] | select(.head.ref==\"$GITHUB_REF_NAME\" and .state==\"open\") | .number" | head -1)
+          
+          if [[ -z "$PR_NUMBER" ]]; then
+            echo "No open PR found, will rollback"
+            echo "SHOULD_ROLLBACK=true" >> $GITHUB_ENV
+            exit 0
+          fi
+          
+          echo "PR_NUMBER=$PR_NUMBER" >> $GITHUB_ENV
+          
+          # Check if branch owner granted permission
+          LABELS=$(gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/labels --jq '.[].name')
+          if echo "$LABELS" | grep -q "collab:$GITHUB_ACTOR"; then
+            echo "✓ Collaboration explicitly allowed"
+            exit 0
+          fi
+          
+          echo "SHOULD_ROLLBACK=true" >> $GITHUB_ENV
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Rollback unauthorized push
+        if: env.SHOULD_ROLLBACK == 'true'
+        run: |
+          # Get commit before this push
+          PREV_COMMIT=$(git rev-parse HEAD^)
+          
+          echo "Rolling back to $PREV_COMMIT"
+          
+          # Force push to rollback
+          git push --force origin "$PREV_COMMIT":refs/heads/"$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Comment on PR
+        if: env.SHOULD_ROLLBACK == 'true' && env.PR_NUMBER
+        run: |
+          printf '%s\n\n%s\n%s\n\n%s\n%s\n\n%s\n%s\n%s' \
+            "🚨 **Unauthorized Push Automatically Rolled Back**" \
+            "@${GITHUB_ACTOR} attempted to push to @${BRANCH_USER}'s branch." \
+            "Changes have been reverted for security." \
+            "**To allow collaboration:**" \
+            "@${BRANCH_USER} can comment: \`/allow-collaborator @${GITHUB_ACTOR}\`" \
+            "**@${GITHUB_ACTOR} - To contribute:**" \
+            "1. Create your own branch: \`${GITHUB_ACTOR}__your-prototype\`" \
+            "2. Cherry-pick your changes there" \
+            | jq -Rs '{body: .}' | gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/comments --input -
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  deploy-icons:
+  deploy-shared-assets:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
@@ -27,13 +27,23 @@ jobs:
       - name: Sync icons
         run: npm run sync-icons
       
-      - name: Deploy icons to root of gh-pages
+      - name: Download fonts
+        run: npm run download-fonts
+      
+      - name: Prepare deployment directory
+        run: |
+          mkdir -p deploy-staging
+          cp -r public/build deploy-staging/build
+          cp -r public/fonts deploy-staging/fonts
+          echo '{}' > deploy-staging/metadata.json
+      
+      - name: Deploy all shared assets to gh-pages
         uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./public/build
-          destination_dir: build
+          publish_dir: ./deploy-staging
+          destination_dir: .
           keep_files: true
           user_name: 'github-actions[bot]'
           user_email: 'github-actions[bot]@users.noreply.github.com'
-          commit_message: 'Deploy shared assets (icons)'
+          commit_message: 'Deploy shared assets (icons, fonts, metadata)'
