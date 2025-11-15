@@ -64,7 +64,7 @@ jobs:
           
           echo "✓ Commenter is branch owner"
         env:
-          GH_TOKEN: $GITHUB_TOKEN
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       
       - name: Add collaboration label
         if: env.GRANT_ACCESS == 'true'
@@ -75,4 +75,4 @@ jobs:
             "They can now push to this branch. Future pushes will not be rolled back." \
             | jq -Rs '{body: .}' | gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/comments --input -
         env:
-          GH_TOKEN: $GITHUB_TOKEN
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -45,7 +45,7 @@ jobs:
           echo "UNAUTHORIZED=true" >> $GITHUB_ENV
           echo "BRANCH_USER=$BRANCH_USER" >> $GITHUB_ENV
         env:
-          GH_TOKEN: $GITHUB_TOKEN
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       
       - name: Check for collaboration permission
         if: env.UNAUTHORIZED == 'true'
@@ -71,7 +71,7 @@ jobs:
           
           echo "SHOULD_ROLLBACK=true" >> $GITHUB_ENV
         env:
-          GH_TOKEN: $GITHUB_TOKEN
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       
       - name: Rollback unauthorized push
         if: env.SHOULD_ROLLBACK == 'true'
@@ -84,7 +84,7 @@ jobs:
           # Force push to rollback
           git push --force origin "$PREV_COMMIT":refs/heads/"$GITHUB_REF_NAME"
         env:
-          GH_TOKEN: $GITHUB_TOKEN
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       
       - name: Comment on PR
         if: env.SHOULD_ROLLBACK == 'true' && env.PR_NUMBER
@@ -100,4 +100,4 @@ jobs:
             "2. Cherry-pick your changes there" \
             | jq -Rs '{body: .}' | gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/comments --input -
         env:
-          GH_TOKEN: $GITHUB_TOKEN
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

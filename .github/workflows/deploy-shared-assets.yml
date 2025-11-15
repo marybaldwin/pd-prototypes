@@ -30,39 +30,20 @@ jobs:
       - name: Download fonts
         run: npm run download-fonts
       
-      - name: Deploy icons to root of gh-pages
-        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./public/build
-          destination_dir: build
-          keep_files: true
-          user_name: 'github-actions[bot]'
-          user_email: 'github-actions[bot]@users.noreply.github.com'
-          commit_message: 'Deploy shared assets (icons)'
-      
-      - name: Deploy fonts to root of gh-pages
-        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./public/fonts
-          destination_dir: fonts
-          keep_files: true
-          user_name: 'github-actions[bot]'
-          user_email: 'github-actions[bot]@users.noreply.github.com'
-          commit_message: 'Deploy shared assets (fonts)'
-      
-      - name: Create default metadata.json
+      - name: Prepare deployment directory
         run: |
-          echo '{}' > ./public/metadata.json
+          mkdir -p deploy-staging
+          cp -r public/build deploy-staging/build
+          cp -r public/fonts deploy-staging/fonts
+          echo '{}' > deploy-staging/metadata.json
       
-      - name: Deploy metadata to root of gh-pages
+      - name: Deploy all shared assets to gh-pages
         uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./public
+          publish_dir: ./deploy-staging
           destination_dir: .
           keep_files: true
           user_name: 'github-actions[bot]'
           user_email: 'github-actions[bot]@users.noreply.github.com'
-          commit_message: 'Deploy shared assets (metadata)'
+          commit_message: 'Deploy shared assets (icons, fonts, metadata)'
