@@ -143,7 +143,7 @@ export function PrototypeOverlay() {
 
   // Load prototype metadata (generated at build time)
   useEffect(() => {
-    fetch('/metadata.json')
+    fetch('./metadata.json')
       .then(res => res.json())
       .then(data => setPrototypeMetadata(data))
       .catch(() => {
