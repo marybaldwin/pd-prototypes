@@ -84,7 +84,7 @@ function generateHTML(prototypes: Prototype[]): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Prototypes by ${escapeHtml(username)}</title>
+  <title>${escapeHtml(username)} prototypes</title>
   <style>
     * {
       margin: 0;

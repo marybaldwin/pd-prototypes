@@ -58,7 +58,7 @@ function main(): boolean {
 
 async function checkVersions() {
   try {
-    const { checkVersionMismatch } = await import('./check-version-mismatch.js');
+    const { checkVersionMismatch } = await import('./check-version-mismatch');
     checkVersionMismatch();
   } catch (e) {
     // Silently skip if check fails

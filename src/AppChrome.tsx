@@ -51,7 +51,7 @@ const getStyles = (theme: GrafanaTheme2, showToolbar: boolean) => ({
     },
   }),
   sidebarTop: css({
-    height: showToolbar ? HEADER_HEIGHT + TOOLBAR_HEIGHT : HEADER_HEIGHT,
+    height: HEADER_HEIGHT,
     borderBottom: `1px solid ${theme.colors.border.weak}`,
   }),
   mainContent: css({

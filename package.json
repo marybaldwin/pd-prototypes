@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "tsx scripts/ensure-deps.ts",
+    "predev": "tsx scripts/ensure-deps.ts && tsx scripts/generate-metadata.ts",
     "dev": "concurrently \"npm run dev:vite\" \"npm run dev:server\"",
     "dev:vite": "vite",
     "dev:server": "tsx watch server/index.ts",
