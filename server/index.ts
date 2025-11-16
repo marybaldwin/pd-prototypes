@@ -4,11 +4,11 @@ import dotenv from 'dotenv';
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { execSync } from 'child_process';
-import { GitOperations, getRepoInfo } from './git.js';
-import { GitHubOperations } from './github.js';
+import { execSync, spawn, ChildProcess } from 'child_process';
+import { GitOperations, getRepoInfo } from './git';
+import { GitHubOperations } from './github';
 
-dotenv.config({ path: '.env.local' });
+dotenv.config({ path: '.env.local', quiet: true });
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -341,29 +341,61 @@ function parseMcpListOutput(output: string, agent: 'claude' | 'cursor'): any[] {
   }).filter(Boolean);
 }
 
-// Helper function with enforced timeout using Promise.race
+// Helper function with enforced timeout that kills child processes
 function execWithTimeout(command: string, timeoutMs: number): Promise<string> {
   return new Promise((resolve, reject) => {
+    // Parse command respecting quotes
+    const parts = command.match(/(?:[^\s"]+|"[^"]*")+/g) || [];
+    const cmd = parts[0];
+    if (!cmd) {
+      reject(new Error('Invalid command'));
+      return;
+    }
+    const args = parts.slice(1).map(arg => arg.replace(/^"|"$/g, '')); // Remove quotes
+    
+    const child: ChildProcess = spawn(cmd, args, {
+      env: { 
+        ...process.env, 
+        HOME: process.env.HOME,
+        PATH: `${process.env.HOME}/.local/bin:${process.env.PATH}`
+      }
+    });
+
+    let stdout = '';
+    let stderr = '';
+    let timedOut = false;
+
     const timeout = setTimeout(() => {
+      timedOut = true;
+      child.kill('SIGKILL'); // Force kill the process
       reject(new Error(`Command timed out after ${timeoutMs}ms: ${command}`));
     }, timeoutMs);
 
-    try {
-      const output = execSync(command, {
-        encoding: 'utf-8',
-        timeout: timeoutMs,
-        env: { 
-          ...process.env, 
-          HOME: process.env.HOME,
-          PATH: `${process.env.HOME}/.local/bin:${process.env.PATH}`
-        }
-      });
+    child.stdout?.on('data', (data: Buffer) => {
+      stdout += data.toString();
+    });
+
+    child.stderr?.on('data', (data: Buffer) => {
+      stderr += data.toString();
+    });
+
+    child.on('close', (code: number) => {
       clearTimeout(timeout);
-      resolve(output);
-    } catch (error) {
+      if (timedOut) return; // Already rejected
+      
+      if (code === 0) {
+        resolve(stdout);
+      } else {
+        reject(new Error(`Command failed with code ${code}: ${stderr || stdout}`));
+      }
+    });
+
+    child.on('error', (error: Error) => {
       clearTimeout(timeout);
-      reject(error);
-    }
+      if (!timedOut) {
+        reject(error);
+      }
+    });
   });
 }
 
