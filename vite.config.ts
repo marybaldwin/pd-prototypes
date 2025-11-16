@@ -1,11 +1,39 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import { copyFileSync, mkdirSync, readdirSync, existsSync } from 'fs';
+import { copyFileSync, mkdirSync, readdirSync, existsSync, readFileSync } from 'fs';
 import { join } from 'path';
 
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
+    // Custom plugin to inject page title at build time
+    mode === 'production' && {
+      name: 'inject-title',
+      transformIndexHtml() {
+        try {
+          // Read metadata.json to get prototype name and username
+          const metadataPath = join(__dirname, 'public', 'metadata.json');
+          if (existsSync(metadataPath)) {
+            const metadata = JSON.parse(readFileSync(metadataPath, 'utf-8'));
+            const prototypeName = metadata.name || 'Prototype';
+            const username = metadata.username;
+            
+            // Generate title: "{prototype-name} | {username}" or just "{prototype-name}"
+            const title = username ? `${prototypeName} | ${username}` : prototypeName;
+            
+            return [
+              {
+                tag: 'title',
+                children: title,
+              },
+            ];
+          }
+        } catch (error) {
+          console.warn('Could not inject title:', error);
+        }
+        return [];
+      },
+    },
     // Custom plugin to copy prototype-specific assets in production builds
     mode === 'production' && {
       name: 'copy-prototype-assets',

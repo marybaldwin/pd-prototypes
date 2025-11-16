@@ -1,30 +1,45 @@
 # Get current branch
 BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
 
-# If on a prototype branch (pattern: {username}__{prototype-name}), ensure only src/ and dependencies are modified
+# If on a prototype branch (pattern: {username}__{prototype-name}), only allow changes to specific paths
 if [[ "$BRANCH" == *"__"* ]]; then
   # Get staged files
   STAGED_FILES=$(git diff --cached --name-only)
   
-  # Check for protected paths (prototypes can modify package.json/package-lock.json)
-  PROTECTED_PATHS="server/ .github/ tsconfig.json tsconfig.server.json vite.config.ts .gitignore"
+  # only these paths can be modified on prototype branches
+  ALLOWED_PATHS=(
+    "src/prototype/"
+    "package.json"
+    "package-lock.json"
+    "public/custom-icons/"
+  )
   
   VIOLATIONS=""
   for file in $STAGED_FILES; do
-    for protected in $PROTECTED_PATHS; do
-      if [[ "$file" == "$protected"* ]]; then
-        VIOLATIONS="$VIOLATIONS\n  - $file"
+    allowed=false
+    for allowed_path in "${ALLOWED_PATHS[@]}"; do
+      if [[ "$file" == "$allowed_path"* ]]; then
+        allowed=true
+        break
       fi
     done
+    
+    if [ "$allowed" = false ]; then
+      VIOLATIONS="$VIOLATIONS\n  - $file"
+    fi
   done
   
   if [ -n "$VIOLATIONS" ]; then
-    echo "❌ ERROR: Cannot commit protected files on prototype branch"
+    echo "❌ ERROR: Cannot commit files outside allowed paths on prototype branch"
     echo ""
-    echo "Protected files in commit:$VIOLATIONS"
+    echo "Files outside allowed paths:$VIOLATIONS"
     echo ""
-    echo "Prototype branches should only modify files in src/ and dependencies"
-    echo "Use 'git reset HEAD <file>' to unstage protected files"
+    echo "Prototype branches can ONLY modify:"
+    echo "  • src/prototype/ (your prototype code)"
+    echo "  • package.json / package-lock.json (dependencies)"
+    echo "  • public/custom-icons/ (prototype-specific icons)"
+    echo ""
+    echo "Use 'git reset HEAD <file>' to unstage disallowed files"
     exit 1
   fi
   
