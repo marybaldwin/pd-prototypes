@@ -85,10 +85,10 @@ const getStyles = (theme: GrafanaTheme2) => ({
     padding: theme.spacing(2),
   }),
   sectionContent: css({
-    padding: theme.spacing(0.35, 0.75, 0, 0.75),
+    padding: theme.spacing(0.75, 1.25, 0, 1.25),
   }),
   section: css({
-    padding: theme.spacing(0.5, 0),
+    padding: theme.spacing(1, 0),
   }),
   comboboxWrapper: css({
     maxWidth: 210,
@@ -114,9 +114,20 @@ const getStyles = (theme: GrafanaTheme2) => ({
     opacity: 0.4,
   }),
   indentedField: css({
-    marginLeft: theme.spacing(1.5),
-    paddingLeft: theme.spacing(1.5),
-    borderLeft: `1px solid ${theme.colors.border.weak}`,
+    marginLeft: theme.spacing(4.75),
+    paddingLeft: theme.spacing(0.25),
+    position: 'relative',
+    '&::before': {
+      content: '""',
+      position: 'absolute',
+      left: theme.spacing(-2.8),
+      top: theme.spacing(-1),
+      width: theme.spacing(2.5),
+      height: theme.spacing(2.3),
+      borderLeft: `2px solid ${theme.colors.border.medium}`,
+      borderBottom: `2px solid ${theme.colors.border.medium}`,
+      borderBottomLeftRadius: theme.spacing(0.75),
+    }
   }),
 });
 
@@ -124,6 +135,7 @@ interface PrototypeMetadata {
   name: string;
   buildTime: string;
   branch?: string;
+  username?: string;
 }
 
 export function PrototypeOverlay() {
@@ -356,7 +368,7 @@ export function PrototypeOverlay() {
                                 onClick={() => showAppChrome && setShowAppToolbar(!showAppToolbar)}
                                 className={showAppChrome ? styles.clickableLabel : styles.clickableLabelDisabled}
                               >
-                                <Text variant="bodySmall">Show app toolbar</Text>
+                                <Text variant="bodySmall">Show toolbar</Text>
                               </span>
                             </Stack>
                           </div>
