@@ -1,4 +1,4 @@
-import { writeFileSync, mkdirSync, existsSync } from 'fs';
+import { writeFileSync, mkdirSync, existsSync, readdirSync } from 'fs';
 import { join } from 'path';
 import { execSync } from 'child_process';
 
@@ -7,6 +7,18 @@ const ICONS_PATH = 'public/img/icons';
 const TEMP_DIR = '/tmp/grafana-icons-temp';
 const PROJECT_ROOT = process.cwd(); // Save project root before changing directory
 const TARGET_BASE = join(PROJECT_ROOT, 'public', 'build', 'img', 'icons');
+
+// Check if icons already exist (skip if already downloaded)
+if (existsSync(TARGET_BASE)) {
+  const monoDir = join(TARGET_BASE, 'mono');
+  if (existsSync(monoDir)) {
+    const monoIcons = readdirSync(monoDir).filter(f => f.endsWith('.svg'));
+    if (monoIcons.length > 10) {
+      console.log('✓ Icons already present, skipping download.');
+      process.exit(0);
+    }
+  }
+}
 
 console.log('Downloading official Grafana icons from GitHub...\n');
 
