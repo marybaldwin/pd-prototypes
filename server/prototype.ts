@@ -70,15 +70,20 @@ export class PrototypeOperations {
     const branches = await this.git.branch();
     const current = currentBranch || branches.current;
     
-    // Filter branches matching username__* pattern
-    const prototypeBranches = branches.all.filter(b => {
-      const cleanBranch = b.replace('remotes/origin/', '');
-      return cleanBranch.includes('__');
-    });
+    // Filter branches matching username__* pattern and deduplicate
+    // (branches.all includes both local and remote versions)
+    const seenBranches = new Set<string>();
+    const prototypeBranches = branches.all
+      .map(b => b.replace('remotes/origin/', ''))
+      .filter(cleanBranch => {
+        if (!cleanBranch.includes('__')) return false;
+        if (seenBranches.has(cleanBranch)) return false;
+        seenBranches.add(cleanBranch);
+        return true;
+      });
 
     const prototypes = await Promise.all(
-      prototypeBranches.map(async (branch) => {
-        const cleanBranch = branch.replace('remotes/origin/', '');
+      prototypeBranches.map(async (cleanBranch) => {
         const parts = cleanBranch.split('__');
         
         if (parts.length < 2) return null;
