@@ -1,13 +1,12 @@
-import { useMemo } from 'react';
-import { Combobox, ComboboxOption, Icon, useStyles2, Stack, Text } from '@grafana/ui';
+import { useMemo, useState, useEffect } from 'react';
+import { Combobox, ComboboxOption, Icon, useStyles2, Stack, Text, Tooltip } from '@grafana/ui';
 import { GrafanaTheme2 } from '@grafana/data';
 import { css } from '@emotion/css';
 import * as api from './api';
 
 const getStyles = (theme: GrafanaTheme2) => ({
-  selector: css({
-    width: '100%',
-    minWidth: 250
+  tooltipContent: css({
+    maxWidth: 250,
   })
 });
 
@@ -49,12 +48,6 @@ export function PrototypeSelector({
   const options = useMemo(() => {
     const opts: Array<ComboboxOption<string>> = [];
 
-    // Add "Create new" option at the top
-    opts.push({
-      value: '__create__',
-      label: '💡 Create new prototype...'
-    });
-
     // Add prototypes sorted by last modified
     prototypes.forEach((prototype) => {
       // Build rich label with status indicators
@@ -63,7 +56,7 @@ export function PrototypeSelector({
       const currentIndicator = prototype.isCurrent ? '✓ ' : '';
       
       opts.push({
-        value: prototype.branchName,
+        value: prototype.name, // Use name instead of branchName for matching
         label: `${currentIndicator}${wipBadge}${prototype.name}`,
         description: `${statusIcon} ${formatTimeAgo(prototype.lastModified)}`
       });
@@ -72,52 +65,68 @@ export function PrototypeSelector({
     return opts;
   }, [prototypes]);
 
-  // Find current value
-  const currentValue = useMemo(() => {
+  // Display current branch info (for visual feedback only)
+  const currentDisplay = useMemo(() => {
     if (isOnMainBranch) {
-      return {
-        value: 'main',
-        label: hasUncommittedChanges ? 'main [WIP]' : 'main'
-      };
+      return hasUncommittedChanges ? 'main [WIP]' : 'main';
     }
-
     const current = prototypes.find(p => p.isCurrent);
     if (current) {
-      return {
-        value: current.branchName,
-        label: current.name,
-        __prototypeInfo: current
-      } as any;
+      return current.hasWipCommit ? `${current.name} [WIP]` : current.name;
     }
-
-    return {
-      value: currentBranch,
-      label: currentBranch
-    };
+    // Fallback: extract name from branch (e.g., "matt__real-mvp" -> "real-mvp")
+    const parts = currentBranch.split('__');
+    return parts.length > 1 ? parts.slice(1).join('__') : currentBranch;
   }, [currentBranch, isOnMainBranch, hasUncommittedChanges, prototypes]);
 
+  // Check if we're on a non-prototype branch
+  const isOnNonPrototypeBranch = useMemo(() => {
+    if (isOnMainBranch) return false;
+    const current = prototypes.find(p => p.isCurrent);
+    return !current;
+  }, [isOnMainBranch, prototypes]);
+
+  // Determine tooltip message
+  const tooltipMessage = useMemo(() => {
+    if (isOnMainBranch && hasUncommittedChanges) {
+      return "You have uncommitted changes. Use 'Save As New' to create a prototype.";
+    }
+    if (isOnMainBranch && !hasUncommittedChanges) {
+      return "Create a new prototype or switch to an existing one to access Share, Rename, and Delete actions.";
+    }
+    if (isOnNonPrototypeBranch) {
+      return "You're on a non-prototype branch. Switch to a prototype to access Share, Rename, and Delete actions.";
+    }
+    return null;
+  }, [isOnMainBranch, hasUncommittedChanges, isOnNonPrototypeBranch]);
+
+  const placeholder = useMemo(() => {
+    if (isLoading) {
+      return "Loading prototypes...";
+    }
+    return currentDisplay || "Select or type prototype name...";
+  }, [isLoading, currentDisplay]);
+
   return (
-    <Stack direction="column" gap={1}>
-      <div className={styles.selector}>
-        <Combobox
-          options={options}
-          value={currentValue.value}
-          onChange={onSelect}
-          loading={isLoading}
-          placeholder="Select or type prototype name..."
-          aria-label="Select or type prototype name"
-          width="auto"
-          minWidth={250}
-        />
-      </div>
+    <Stack direction="row" gap={1} alignItems="center">
+      <Combobox
+        options={options}
+        onChange={onSelect}
+        loading={isLoading}
+        placeholder={placeholder}
+        aria-label="Select or type prototype name"
+        width={35}
+        createCustomValue
+      />
       
-      {isOnMainBranch && hasUncommittedChanges && (
-        <Stack direction="row" gap={0.5} alignItems="center" role="status" aria-live="polite">
-          <Icon name="info-circle" size="sm" aria-hidden="true" />
-          <Text variant="bodySmall" color="secondary">
-            You have uncommitted changes. Use "Save As New" to create a prototype.
-          </Text>
-        </Stack>
+      {tooltipMessage && (
+        <Tooltip content={<div className={styles.tooltipContent}>{tooltipMessage}</div>}>
+          <Icon 
+            name="info-circle" 
+            size="sm" 
+            aria-label={tooltipMessage}
+          />
+        </Tooltip>
       )}
     </Stack>
   );

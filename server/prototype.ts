@@ -93,9 +93,13 @@ export class PrototypeOperations {
 
         try {
           // Get last commit info
-          const log = await this.git.log(['-1', '--format=%ci|%s', cleanBranch]);
-          const [dateStr, commitMsg] = (log.latest?.hash ? log.latest.message : '|').split('|');
+          const log = await this.git.log(['-1', cleanBranch]);
+          const lastCommit = log.latest;
           
+          if (!lastCommit) return null;
+          
+          const dateStr = lastCommit.date;
+          const commitMsg = lastCommit.message;
           const hasWip = commitMsg === '[WIP] Auto-save';
           
           // Check for PR

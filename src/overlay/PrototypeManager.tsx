@@ -10,27 +10,18 @@ import { CreatePrototypeModal } from './CreatePrototypeModal';
 import { RenamePrototypeModal } from './RenamePrototypeModal';
 import { DeletePrototypeDialog } from './DeletePrototypeDialog';
 import { WipCommitDialog } from './WipCommitDialog';
+import { SharePrototypeModal } from './SharePrototypeModal';
 
 const getStyles = (theme: GrafanaTheme2) => ({
-  container: css({
-    padding: theme.spacing(2, 0)
-  }),
-  loadingContainer: css({
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: theme.spacing(4, 0)
-  }),
-  section: css({
-    marginBottom: theme.spacing(2)
-  })
+  // Styles can be added here if needed
 });
 
 export enum ModalType {
   Create = 'create',
   Rename = 'rename',
   Delete = 'delete',
-  Wip = 'wip'
+  Wip = 'wip',
+  Share = 'share'
 }
 
 interface PrototypeManagerProps {
@@ -108,14 +99,21 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
   }, [autoSaveMutation]);
 
   const handleSelect = async (option: api.ComboboxOption<string>) => {
-    // Special case: create new prototype
-    if (option.value === '__create__') {
-      setShowingModal(ModalType.Create);
-      return;
-    }
+    if (!option.value) return;
 
-    // Switch to selected prototype
-    switchMutation.mutate({ targetBranch: option.value || '' });
+    // Check if the value matches an existing prototype name
+    const matchingPrototype = prototypeList?.prototypes.find(
+      p => p.name === option.value
+    );
+
+    if (matchingPrototype) {
+      // Switch to existing prototype by branch name
+      switchMutation.mutate({ targetBranch: matchingPrototype.branchName });
+    } else {
+      // Custom value typed - create new prototype
+      setShowingModal(ModalType.Create);
+      // Could pre-fill the name here if we pass it to the modal
+    }
   };
 
   const handleCreateSuccess = () => {
@@ -153,23 +151,36 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
 
   const handleShare = () => {
     const current = prototypeList?.prototypes.find(p => p.isCurrent);
-    if (current?.hasWipCommit) {
+    if (!current) return;
+    
+    if (current.hasWipCommit) {
       setSelectedPrototype(current);
       setShowingModal(ModalType.Wip);
     } else {
-      // No WIP, proceed with normal share (use existing ShareForm logic)
-      if (onShared) {
-        // This will be handled by the existing ShareForm
-      }
+      setSelectedPrototype(current);
+      setShowingModal(ModalType.Share);
     }
   };
 
   const handleWipResolved = () => {
     setShowingModal(null);
+    const current = selectedPrototype;
     setSelectedPrototype(null);
+    
     // After resolving WIP, proceed with share
+    if (current) {
+      setSelectedPrototype(current);
+      setShowingModal(ModalType.Share);
+    }
+  };
+
+  const handleShareSuccess = (result: api.ShareResult) => {
+    setShowingModal(null);
+    setSelectedPrototype(null);
+    queryClient.invalidateQueries({ queryKey: ['prototypes'] });
+    
     if (onShared) {
-      // This will be handled by the existing ShareForm
+      onShared(result);
     }
   };
 
@@ -177,107 +188,99 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
     return null;
   }
 
-  if (isLoadingPrototypes) {
-    return (
-      <div className={styles.loadingContainer} role="status" aria-live="polite" aria-label="Loading prototypes">
-        <Stack gap={1} alignItems="center" justifyContent="center">
-          <Spinner size="sm" />
-          <Text color="secondary">Loading prototypes...</Text>
-        </Stack>
-      </div>
-    );
-  }
-
-  if (prototypeError) {
-    return (
-      <Alert title="Failed to load prototypes" severity="error" role="alert">
-        {prototypeError instanceof Error ? prototypeError.message : 'An error occurred'}
-      </Alert>
-    );
-  }
-
   const currentPrototype = prototypeList?.prototypes.find(p => p.isCurrent);
 
   return (
-    <div className={styles.container}>
-      <Stack direction="column" gap={2}>
-        {errorMessage && (
-          <Alert 
-            title="Error" 
-            severity="error"
-            onRemove={() => setErrorMessage(null)}
-            role="alert"
-            aria-live="assertive"
-          >
-            {errorMessage}
-          </Alert>
-        )}
+    <Stack direction="column" gap={2}>
+      {prototypeError && (
+        <Alert title="Failed to load prototypes" severity="error" role="alert">
+          {prototypeError instanceof Error ? prototypeError.message : 'An error occurred'}
+        </Alert>
+      )}
 
-        <div className={styles.section}>
-          <PrototypeSelector
-            prototypes={prototypeList?.prototypes || []}
-            currentBranch={prototypeList?.currentBranch || ''}
-            isOnMainBranch={prototypeList?.isOnMainBranch || false}
-            hasUncommittedChanges={prototypeList?.hasUncommittedChanges || false}
-            onSelect={handleSelect}
-            isLoading={switchMutation.isPending}
-          />
-        </div>
+      {errorMessage && (
+        <Alert 
+          title="Error" 
+          severity="error"
+          onRemove={() => setErrorMessage(null)}
+          role="alert"
+          aria-live="assertive"
+        >
+          {errorMessage}
+        </Alert>
+      )}
 
-        {currentPrototype && !prototypeList?.isOnMainBranch && (
-          <div className={styles.section}>
-            <PrototypeActions
-              prototype={currentPrototype}
-              onRename={handleRename}
-              onDelete={handleDelete}
-              onShare={handleShare}
-            />
-          </div>
-        )}
+      <PrototypeSelector
+        prototypes={prototypeList?.prototypes || []}
+        currentBranch={prototypeList?.currentBranch || ''}
+        isOnMainBranch={prototypeList?.isOnMainBranch || false}
+        hasUncommittedChanges={prototypeList?.hasUncommittedChanges || false}
+        onSelect={handleSelect}
+        isLoading={isLoadingPrototypes || switchMutation.isPending}
+      />
 
-        {/* Modals */}
-        {showingModal === ModalType.Create && (
-          <CreatePrototypeModal
-            isOnMainBranch={prototypeList?.isOnMainBranch || false}
-            hasUncommittedChanges={prototypeList?.hasUncommittedChanges || false}
-            onDismiss={() => setShowingModal(null)}
-            onSuccess={handleCreateSuccess}
-          />
-        )}
+      {currentPrototype && !prototypeList?.isOnMainBranch && (
+        <PrototypeActions
+          prototype={currentPrototype}
+          onRename={handleRename}
+          onDelete={handleDelete}
+          onShare={handleShare}
+        />
+      )}
 
-        {showingModal === ModalType.Rename && selectedPrototype && (
-          <RenamePrototypeModal
-            prototype={selectedPrototype}
-            onDismiss={() => {
-              setShowingModal(null);
-              setSelectedPrototype(null);
-            }}
-            onSuccess={handleRenameSuccess}
-          />
-        )}
+      {/* Modals */}
+      {showingModal === ModalType.Create && (
+        <CreatePrototypeModal
+          isOnMainBranch={prototypeList?.isOnMainBranch || false}
+          hasUncommittedChanges={prototypeList?.hasUncommittedChanges || false}
+          onDismiss={() => setShowingModal(null)}
+          onSuccess={handleCreateSuccess}
+        />
+      )}
 
-        {showingModal === ModalType.Delete && selectedPrototype && (
-          <DeletePrototypeDialog
-            prototype={selectedPrototype}
-            onDismiss={() => {
-              setShowingModal(null);
-              setSelectedPrototype(null);
-            }}
-            onSuccess={handleDeleteSuccess}
-          />
-        )}
+      {showingModal === ModalType.Rename && selectedPrototype && (
+        <RenamePrototypeModal
+          prototype={selectedPrototype}
+          onDismiss={() => {
+            setShowingModal(null);
+            setSelectedPrototype(null);
+          }}
+          onSuccess={handleRenameSuccess}
+        />
+      )}
 
-        {showingModal === ModalType.Wip && selectedPrototype && (
-          <WipCommitDialog
-            prototype={selectedPrototype}
-            onDismiss={() => {
-              setShowingModal(null);
-              setSelectedPrototype(null);
-            }}
-            onSuccess={handleWipResolved}
-          />
-        )}
-      </Stack>
-    </div>
+      {showingModal === ModalType.Delete && selectedPrototype && (
+        <DeletePrototypeDialog
+          prototype={selectedPrototype}
+          onDismiss={() => {
+            setShowingModal(null);
+            setSelectedPrototype(null);
+          }}
+          onSuccess={handleDeleteSuccess}
+        />
+      )}
+
+      {showingModal === ModalType.Wip && selectedPrototype && (
+        <WipCommitDialog
+          prototype={selectedPrototype}
+          onDismiss={() => {
+            setShowingModal(null);
+            setSelectedPrototype(null);
+          }}
+          onSuccess={handleWipResolved}
+        />
+      )}
+
+      {showingModal === ModalType.Share && selectedPrototype && (
+        <SharePrototypeModal
+          prototype={selectedPrototype}
+          onDismiss={() => {
+            setShowingModal(null);
+            setSelectedPrototype(null);
+          }}
+          onSuccess={handleShareSuccess}
+        />
+      )}
+    </Stack>
   );
 }
