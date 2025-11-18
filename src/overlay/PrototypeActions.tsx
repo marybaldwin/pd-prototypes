@@ -19,11 +19,6 @@ const getStyles = (theme: GrafanaTheme2) => ({
     gap: theme.spacing(1),
     marginBottom: theme.spacing(1.5)
   }),
-  prototypeName: css({
-    fontWeight: 600,
-    color: theme.colors.text.primary,
-    fontSize: theme.typography.h6.fontSize
-  }),
   statusBadge: css({
     fontSize: theme.typography.bodySmall.fontSize,
     padding: theme.spacing(0.25, 0.75),
@@ -65,7 +60,7 @@ export function PrototypeActions({
     <div className={styles.container}>
       <Stack direction="column" gap={1.5}>
         <div className={styles.prototypeInfo}>
-          <Text className={styles.prototypeName}>{prototype.name}</Text>
+          <Text>{prototype.name}</Text>
           
           {prototype.hasWipCommit && (
             <span className={`${styles.statusBadge} ${styles.wipBadge}`}>

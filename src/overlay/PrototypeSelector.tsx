@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
-import { Combobox, ComboboxOption, Icon, useStyles2, Stack, Text, Tooltip } from '@grafana/ui';
+import { Combobox, ComboboxOption, Icon, useStyles2, Stack, Text, Tooltip, IconButton } from '@grafana/ui';
 import { GrafanaTheme2 } from '@grafana/data';
 import { css } from '@emotion/css';
 import * as api from './api';
@@ -16,6 +16,7 @@ interface PrototypeSelectorProps {
   isOnMainBranch: boolean;
   hasUncommittedChanges: boolean;
   onSelect: (option: ComboboxOption<string>) => void;
+  onCreate: () => void;
   isLoading?: boolean;
 }
 
@@ -41,6 +42,7 @@ export function PrototypeSelector({
   isOnMainBranch,
   hasUncommittedChanges,
   onSelect,
+  onCreate,
   isLoading = false
 }: PrototypeSelectorProps) {
   const styles = useStyles2(getStyles);
@@ -109,14 +111,20 @@ export function PrototypeSelector({
 
   return (
     <Stack direction="row" gap={1} alignItems="center">
+      <IconButton
+        name="plus"
+        tooltip="Create new prototype"
+        onClick={onCreate}
+        aria-label="Create new prototype"
+      />
+      
       <Combobox
         options={options}
         onChange={onSelect}
         loading={isLoading}
         placeholder={placeholder}
-        aria-label="Select or type prototype name"
+        aria-label="Select prototype"
         width={35}
-        createCustomValue
       />
       
       {tooltipMessage && (

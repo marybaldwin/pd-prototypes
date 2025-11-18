@@ -78,6 +78,9 @@ export class PrototypeOperations {
       .filter(cleanBranch => {
         if (!cleanBranch.includes('__')) return false;
         if (seenBranches.has(cleanBranch)) return false;
+        // Only show prototypes for the current user
+        const username = cleanBranch.split('__')[0];
+        if (username !== this.username) return false;
         seenBranches.add(cleanBranch);
         return true;
       });

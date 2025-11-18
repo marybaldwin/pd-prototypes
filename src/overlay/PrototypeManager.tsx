@@ -109,10 +109,6 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
     if (matchingPrototype) {
       // Switch to existing prototype by branch name
       switchMutation.mutate({ targetBranch: matchingPrototype.branchName });
-    } else {
-      // Custom value typed - create new prototype
-      setShowingModal(ModalType.Create);
-      // Could pre-fill the name here if we pass it to the modal
     }
   };
 
@@ -210,14 +206,15 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
         </Alert>
       )}
 
-      <PrototypeSelector
-        prototypes={prototypeList?.prototypes || []}
-        currentBranch={prototypeList?.currentBranch || ''}
-        isOnMainBranch={prototypeList?.isOnMainBranch || false}
-        hasUncommittedChanges={prototypeList?.hasUncommittedChanges || false}
-        onSelect={handleSelect}
-        isLoading={isLoadingPrototypes || switchMutation.isPending}
-      />
+        <PrototypeSelector
+          prototypes={prototypeList?.prototypes || []}
+          currentBranch={prototypeList?.currentBranch || ''}
+          isOnMainBranch={prototypeList?.isOnMainBranch || false}
+          hasUncommittedChanges={prototypeList?.hasUncommittedChanges || false}
+          onSelect={handleSelect}
+          onCreate={() => setShowingModal(ModalType.Create)}
+          isLoading={isLoadingPrototypes || switchMutation.isPending}
+        />
 
       {currentPrototype && !prototypeList?.isOnMainBranch && (
         <PrototypeActions
