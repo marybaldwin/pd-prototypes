@@ -3,10 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "predev": "tsx scripts/ensure-deps.ts && tsx scripts/generate-metadata.ts",
+    "predev": "tsx scripts/ensure-deps.ts",
     "dev": "concurrently \"npm run dev:vite\" \"npm run dev:server\"",
     "dev:vite": "vite",
-    "dev:server": "tsx watch server/index.ts",
+    "dev:server": "tsx watch --ignore 'src/**' --ignore 'public/**' --ignore 'docs/**' --ignore 'scripts/**' --ignore '*.md' server/index.ts",
     "prebuild": "tsx scripts/generate-metadata.ts",
     "build": "tsc && vite build",
     "preview": "vite preview",
