@@ -138,6 +138,81 @@ export class GitOperations {
   }
 
   /**
+   * Check if the last commit is a WIP commit
+   */
+  async hasWipCommit(branchName?: string): Promise<boolean> {
+    try {
+      const args = branchName ? ['-1', '--format=%s', branchName] : ['-1', '--format=%s'];
+      const log = await this.git.log(args);
+      return log.latest?.message === '[WIP] Auto-save';
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /**
+   * Auto-save current work as a WIP commit (create or amend)
+   */
+  async autoSaveWork(): Promise<{ commitHash: string | null; wasAmended: boolean }> {
+    try {
+      const status = await this.git.status();
+      
+      // Nothing to save
+      if (status.isClean()) {
+        return { commitHash: null, wasAmended: false };
+      }
+
+      // Check if last commit is WIP
+      const hasWip = await this.hasWipCommit();
+
+      // Stage all changes
+      await this.git.add('.');
+
+      if (hasWip) {
+        // Amend existing WIP commit
+        await this.git.commit(['--amend', '--no-edit']);
+        const hash = await this.git.revparse('HEAD');
+        return { commitHash: hash, wasAmended: true };
+      } else {
+        // Create new WIP commit
+        await this.git.commit('[WIP] Auto-save');
+        const hash = await this.git.revparse('HEAD');
+        return { commitHash: hash, wasAmended: false };
+      }
+    } catch (error) {
+      console.error('Auto-save failed:', error);
+      throw new Error(`Failed to auto-save: ${error}`);
+    }
+  }
+
+  /**
+   * Convert WIP commit to a real commit with user message
+   */
+  async convertWipCommit(message: string): Promise<{ commitHash: string }> {
+    try {
+      const hasWip = await this.hasWipCommit();
+
+      if (!hasWip) {
+        throw new Error('No WIP commit to convert');
+      }
+
+      await this.git.commit(['--amend', '-m', message]);
+      const hash = await this.git.revparse('HEAD');
+
+      return { commitHash: hash };
+    } catch (error) {
+      throw new Error(`Failed to convert WIP commit: ${error}`);
+    }
+  }
+
+  /**
+   * Get SimpleGit instance for direct access
+   */
+  getGit(): SimpleGit {
+    return this.git;
+  }
+
+  /**
    * Full workflow: create/update prototype branch
    */
   async createPrototypeBranch(
