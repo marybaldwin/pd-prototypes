@@ -63,13 +63,17 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
         console.log('Changes auto-saved');
       }
       
-      // Invalidate and refetch
-      queryClient.invalidateQueries({ queryKey: ['prototypes'] });
-      
-      // Note: Vite will auto-restart via post-checkout hook
+      // Vite will auto-restart via post-checkout hook, so reload the page
+      setTimeout(() => {
+        window.location.reload();
+      }, 500);
     },
     onError: (error: Error) => {
       setErrorMessage(error.message);
+      // If switch fails, still try to reload in case the branch changed
+      setTimeout(() => {
+        window.location.reload();
+      }, 1000);
     }
   });
 

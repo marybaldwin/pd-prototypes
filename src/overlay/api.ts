@@ -253,16 +253,32 @@ export async function createPrototype(data: CreatePrototypeRequest): Promise<Cre
 
 // Switch to prototype
 export async function switchPrototype(data: SwitchPrototypeRequest): Promise<SwitchPrototypeResponse> {
-  const res = await fetch(`${API_BASE}/api/prototype/switch`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-  });
-  if (!res.ok) {
-    const error = await res.json();
-    throw new Error(error.error || 'Failed to switch prototype');
+  // Add timeout since server will restart after checkout
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 5000);
+  
+  try {
+    const res = await fetch(`${API_BASE}/api/prototype/switch`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+      signal: controller.signal
+    });
+    clearTimeout(timeoutId);
+    
+    if (!res.ok) {
+      const error = await res.json();
+      throw new Error(error.error || 'Failed to switch prototype');
+    }
+    return res.json();
+  } catch (error) {
+    clearTimeout(timeoutId);
+    // If request times out or fails, assume switch worked (server restarted)
+    if (error instanceof Error && error.name === 'AbortError') {
+      return { success: true, autoSaved: false, hasWipCommit: false };
+    }
+    throw error;
   }
-  return res.json();
 }
 
 // Rename prototype
