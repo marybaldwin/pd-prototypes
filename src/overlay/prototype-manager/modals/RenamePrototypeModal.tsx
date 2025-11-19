@@ -3,7 +3,7 @@ import { Modal, Field, Input, Button, Stack, Alert, Text, useStyles2 } from '@gr
 import { GrafanaTheme2 } from '@grafana/data';
 import { css } from '@emotion/css';
 import { useMutation } from '@tanstack/react-query';
-import * as api from './api';
+import * as api from '../../api';
 
 const getStyles = (theme: GrafanaTheme2) => ({
   modalContent: css({
@@ -209,15 +209,19 @@ export function RenamePrototypeModal({
         </Field>
 
         {isValidating && (
-          <Text className={styles.infoText}>
-            Checking availability...
-          </Text>
+          <div className={styles.infoText}>
+            <Text variant="bodySmall" color="secondary">
+              Checking availability...
+            </Text>
+          </div>
         )}
 
         {validationSuccess && !isValidating && (
-          <Text className={styles.validationSuccess}>
-            ✓ Name is available
-          </Text>
+          <div className={styles.validationSuccess}>
+            <Text variant="bodySmall" color="success">
+              ✓ Name is available
+            </Text>
+          </div>
         )}
 
         <Stack justifyContent="flex-end">

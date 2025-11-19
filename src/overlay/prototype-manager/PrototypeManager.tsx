@@ -3,14 +3,14 @@ import { Stack, Text, Spinner, Alert, useStyles2, useTheme2 } from '@grafana/ui'
 import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import * as api from './api';
+import * as api from '../api';
 import { PrototypeSelector } from './PrototypeSelector';
 import { PrototypeActions } from './PrototypeActions';
-import { CreatePrototypeModal } from './CreatePrototypeModal';
-import { RenamePrototypeModal } from './RenamePrototypeModal';
-import { DeletePrototypeDialog } from './DeletePrototypeDialog';
-import { WipCommitDialog } from './WipCommitDialog';
-import { SharePrototypeModal } from './SharePrototypeModal';
+import { CreatePrototypeModal } from './modals/CreatePrototypeModal';
+import { RenamePrototypeModal } from './modals/RenamePrototypeModal';
+import { DeletePrototypeDialog } from './modals/DeletePrototypeDialog';
+import { WipCommitDialog } from './modals/WipCommitDialog';
+import { SharePrototypeModal } from './modals/SharePrototypeModal';
 
 const getStyles = (theme: GrafanaTheme2) => ({
   // Styles can be added here if needed

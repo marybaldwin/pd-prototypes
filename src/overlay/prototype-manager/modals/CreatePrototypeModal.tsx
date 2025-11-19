@@ -1,31 +1,40 @@
-import { useState, useEffect } from 'react';
-import { Modal, Field, Input, Button, Stack, Alert, Text, useStyles2 } from '@grafana/ui';
+import { useState, useEffect, useRef } from 'react';
+import { Modal, Field, Input, Button, Stack, Alert, Text, useStyles2, Icon } from '@grafana/ui';
 import { GrafanaTheme2 } from '@grafana/data';
 import { css } from '@emotion/css';
 import { useMutation } from '@tanstack/react-query';
-import * as api from './api';
+import * as api from '../../api';
 
 const getStyles = (theme: GrafanaTheme2) => ({
   modalContent: css({
-    minWidth: 450
+    width: 450
   }),
-  infoText: css({
+  fieldWrapper: css({
+    position: 'relative'
+  }),
+  errorMessage: css({
+    position: 'absolute',
+    top: -4,
+    right: 0
+  }),
+  errorIcon: css({
+    color: theme.colors.error.text
+  }),
+  successIcon: css({
+    color: theme.colors.success.text
+  }),
+  labelWithHint: css({
     display: 'flex',
-    alignItems: 'center',
-    gap: theme.spacing(0.5),
+    alignItems: 'baseline',
+    gap: theme.spacing(1),
+    fontSize: theme.typography.bodySmall.fontSize,
+    fontWeight: theme.typography.fontWeightMedium,
+    marginBottom: theme.spacing(0.5)
+  }),
+  labelHint: css({
+    fontSize: theme.typography.bodySmall.fontSize,
     color: theme.colors.text.secondary,
-    fontSize: theme.typography.bodySmall.fontSize,
-    marginTop: theme.spacing(0.5)
-  }),
-  validationSuccess: css({
-    color: theme.colors.success.text,
-    fontSize: theme.typography.bodySmall.fontSize,
-    marginTop: theme.spacing(0.5)
-  }),
-  validationError: css({
-    color: theme.colors.error.text,
-    fontSize: theme.typography.bodySmall.fontSize,
-    marginTop: theme.spacing(0.5)
+    fontWeight: theme.typography.fontWeightRegular
   })
 });
 
@@ -43,10 +52,19 @@ export function CreatePrototypeModal({
   onSuccess
 }: CreatePrototypeModalProps) {
   const styles = useStyles2(getStyles);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
   const [validationError, setValidationError] = useState('');
   const [validationSuccess, setValidationSuccess] = useState(false);
   const [isValidating, setIsValidating] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
+
+  // Focus input when modal opens
+  useEffect(() => {
+    setTimeout(() => {
+      inputRef.current?.focus();
+    }, 100);
+  }, []);
 
   // Validate name format
   const validateNameFormat = (value: string): boolean => {
@@ -68,15 +86,21 @@ export function CreatePrototypeModal({
     if (!name || name.length < 2) {
       setValidationError('');
       setValidationSuccess(false);
+      setIsTyping(false);
       return;
     }
 
     if (!validateNameFormat(name)) {
       setValidationSuccess(false);
+      setIsTyping(false);
       return;
     }
 
+    // Show typing indicator immediately
+    setIsTyping(true);
+
     const timer = setTimeout(async () => {
+      setIsTyping(false);
       setIsValidating(true);
       try {
         const result = await api.validatePrototype(name);
@@ -115,12 +139,12 @@ export function CreatePrototypeModal({
   });
 
   const handleNameChange = (value: string) => {
-    // Normalize to kebab-case/snake_case
+    // Normalize to kebab-case (only a-z, 0-9, and -)
     const normalized = value
       .toLowerCase()
-      .replace(/[^a-z0-9_-]/g, '')
-      .replace(/[-_]+/g, (match) => match[0])
-      .replace(/^[-_]+/, '');
+      .replace(/[^a-z0-9-]/g, '')
+      .replace(/-+/g, '-')
+      .replace(/^-+/, '');
     setName(normalized);
   };
 
@@ -139,9 +163,23 @@ export function CreatePrototypeModal({
 
   const buttonLabel = isOnMainBranch && hasUncommittedChanges ? 'Save As New' : 'Create';
 
+  // Determine input suffix icon
+  const getSuffix = () => {
+    if (isTyping || isValidating) {
+      return <Icon name="fa fa-spinner" />;
+    }
+    if (validationSuccess) {
+      return <Icon name="check" className={styles.successIcon} title="Name is available" />;
+    }
+    if (validationError) {
+      return <Icon name="exclamation-triangle" className={styles.errorIcon} title={validationError} />;
+    }
+    return undefined;
+  };
+
   return (
     <Modal
-      title="Create New Prototype"
+      title="Create new prototype"
       isOpen
       onDismiss={onDismiss}
       className={styles.modalContent}
@@ -153,36 +191,39 @@ export function CreatePrototypeModal({
           </Alert>
         )}
 
-        <Field
-          label="Prototype name"
-          description="Use kebab-case or snake_case (e.g., user-settings or user_settings)"
-          invalid={!!validationError}
-          error={validationError}
-        >
-          <Input
-            value={name}
-            onChange={(e) => handleNameChange(e.currentTarget.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="my-prototype"
-            autoFocus
-            disabled={createMutation.isPending}
-            aria-required="true"
-            aria-invalid={!!validationError}
-            aria-describedby={validationError ? 'name-error' : validationSuccess ? 'name-success' : undefined}
-          />
-        </Field>
+        <div className={styles.fieldWrapper}>
+          <Field
+            label={
+              <div className={styles.labelWithHint}>
+                <span>Prototype name</span>
+                <span className={styles.labelHint}>(kebab-case)</span>
+              </div>
+            }
+            invalid={!!validationError}
+          >
+            <Input
+              ref={inputRef}
+              value={name}
+              onChange={(e) => handleNameChange(e.currentTarget.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="my-prototype"
+              disabled={createMutation.isPending}
+              suffix={getSuffix()}
+              spellCheck={false}
+              aria-required="true"
+              aria-invalid={!!validationError}
+              aria-describedby={validationError ? 'name-error' : validationSuccess ? 'name-success' : undefined}
+            />
+          </Field>
 
-        {isValidating && (
-          <Text className={styles.infoText} role="status" aria-live="polite">
-            Checking availability...
-          </Text>
-        )}
-
-        {validationSuccess && !isValidating && (
-          <Text className={styles.validationSuccess} id="name-success" role="status" aria-live="polite">
-            ✓ Name is available
-          </Text>
-        )}
+          {validationError && !isValidating && validationError.includes('already exists') && (
+            <div className={styles.errorMessage}>
+              <Text variant="bodySmall" color="error" id="name-error" role="alert" aria-live="assertive">
+                Name already exists
+              </Text>
+            </div>
+          )}
+        </div>
 
         <Stack justifyContent="flex-end">
           <Button

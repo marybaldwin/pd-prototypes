@@ -3,7 +3,7 @@ import { Button, Text, Stack, SecretInput, Alert, TextLink, InlineToast, useStyl
 import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import * as api from './api';
+import * as api from '../api';
 
 export function SetupWizard() {
   const [token, setToken] = useState('');

@@ -3,7 +3,7 @@ import { Modal, Button, Stack, Alert, RadioButtonGroup, Field, Input, useStyles2
 import { GrafanaTheme2 } from '@grafana/data';
 import { css } from '@emotion/css';
 import { useMutation } from '@tanstack/react-query';
-import * as api from './api';
+import * as api from '../../api';
 
 const getStyles = (theme: GrafanaTheme2) => ({
   modalContent: css({

@@ -3,10 +3,9 @@ import { Stack, LinkButton, Text, Spinner, Alert, Button, useStyles2, Icon, Tabs
 import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
 import { useQuery } from '@tanstack/react-query';
-import { SetupWizard } from './SetupWizard';
-import { ShareForm } from './ShareForm';
-import { PrototypeManager } from './PrototypeManager';
-import { MCPServerCard } from './MCPServerCard';
+import { SetupWizard } from './setup/SetupWizard';
+import { PrototypeManager } from './prototype-manager';
+import { MCPServerCard } from './mcp/MCPServerCard';
 import { useAppTheme, AVAILABLE_THEMES, ThemeId } from '../ThemeProvider';
 import { useAppChrome } from '../AppChromeContext';
 import * as api from './api';
@@ -148,7 +147,6 @@ export function PrototypeOverlay() {
   const [drawerOpen, setDrawerOpen] = useState(true);
   const [expandedServers, setExpandedServers] = useState<Set<string>>(new Set());
   const [prototypeMetadata, setPrototypeMetadata] = useState<PrototypeMetadata | null>(null);
-  const [usePrototypeManager, setUsePrototypeManager] = useState(true); // Feature flag
 
   // In production, don't attempt API calls to local server
   const isDev = import.meta.env.DEV;
@@ -313,11 +311,7 @@ export function PrototypeOverlay() {
                         <div className={styles.sectionContent}>
                           <Stack direction="column" gap={1.5}>
                             {isDev && setupStatus?.configured ? (
-                              usePrototypeManager ? (
-                                <PrototypeManager onShared={handleShared} />
-                              ) : (
-                                <ShareForm onShared={handleShared} />
-                              )
+                              <PrototypeManager onShared={handleShared} />
                             ) : (
                               <Text variant="bodySmall" color="secondary">
                                 {prototypeMetadata?.name || 'Loading...'}

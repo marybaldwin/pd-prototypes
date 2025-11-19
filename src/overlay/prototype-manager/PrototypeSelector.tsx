@@ -1,12 +1,18 @@
-import { useMemo, useState, useEffect } from 'react';
-import { Combobox, ComboboxOption, Icon, useStyles2, Stack, Text, Tooltip, IconButton } from '@grafana/ui';
+import { useMemo } from 'react';
+import { Combobox, ComboboxOption, Icon, useStyles2, Stack, Tooltip, ToolbarButton, ButtonGroup } from '@grafana/ui';
 import { GrafanaTheme2 } from '@grafana/data';
 import { css } from '@emotion/css';
-import * as api from './api';
+import * as api from '../api';
 
 const getStyles = (theme: GrafanaTheme2) => ({
   tooltipContent: css({
     maxWidth: 250,
+  }),
+  moreActionsButton: css({
+    width: 24,
+    padding: 0,
+    margin: 0,
+    justifyContent: 'center',
   })
 });
 
@@ -53,7 +59,9 @@ export function PrototypeSelector({
     // Add prototypes sorted by last modified
     prototypes.forEach((prototype) => {
       // Build rich label with status indicators
-      const statusIcon = prototype.status === api.PrototypeStatus.Deployed ? '🔵' : '🟢';
+      // 📍 = Local only (never shared, no PR)
+      // 🚀 = Deployed (PR exists, live on GitHub Pages)
+      const statusIcon = prototype.status === api.PrototypeStatus.Deployed ? '🚀' : '📍';
       const wipBadge = prototype.hasWipCommit ? '[WIP] ' : '';
       const currentIndicator = prototype.isCurrent ? '✓ ' : '';
       
@@ -110,14 +118,7 @@ export function PrototypeSelector({
   }, [isLoading, currentDisplay]);
 
   return (
-    <Stack direction="row" gap={1} alignItems="center">
-      <IconButton
-        name="plus"
-        tooltip="Create new prototype"
-        onClick={onCreate}
-        aria-label="Create new prototype"
-      />
-      
+    <Stack direction="row" gap={0.5} alignItems="center">
       <Combobox
         options={options}
         onChange={onSelect}
@@ -126,8 +127,33 @@ export function PrototypeSelector({
         aria-label="Select prototype"
         width={35}
       />
+      <ButtonGroup>
+        <ToolbarButton
+          name="plus"
+          tooltip="Create new prototype"
+          onClick={onCreate}
+          aria-label="Create new prototype"
+          iconOnly
+          iconSize="sm"
+          icon="plus"
+          variant="canvas"
+        />
+        {/* TODO: Implement menu */}
+        {/* <ToolbarButton
+          className={styles.moreActionsButton}
+          name="ellipsis-v"
+          tooltip="More actions"
+          onClick={() => {}}
+          aria-label="More actions"
+          iconOnly
+          iconSize="sm"
+          icon="ellipsis-v"
+          variant="canvas"
+        /> */}
+      </ButtonGroup>
       
-      {tooltipMessage && (
+      {/* Temporarily hidden - to be relocated */}
+      {/* {tooltipMessage && (
         <Tooltip content={<div className={styles.tooltipContent}>{tooltipMessage}</div>}>
           <Icon 
             name="info-circle" 
@@ -135,7 +161,7 @@ export function PrototypeSelector({
             aria-label={tooltipMessage}
           />
         </Tooltip>
-      )}
+      )} */}
     </Stack>
   );
 }

@@ -1,7 +1,7 @@
 import { Button, Stack, Text, useStyles2 } from '@grafana/ui';
 import { GrafanaTheme2 } from '@grafana/data';
 import { css } from '@emotion/css';
-import * as api from './api';
+import * as api from '../api';
 
 const getStyles = (theme: GrafanaTheme2) => ({
   container: css({
