@@ -41,6 +41,8 @@ const getStyles = (theme: GrafanaTheme2) => ({
 interface CreatePrototypeModalProps {
   isOnMainBranch: boolean;
   hasUncommittedChanges: boolean;
+  currentBranch: string;
+  mode?: 'from-scratch' | 'from-here';
   onDismiss: () => void;
   onSuccess: () => void;
 }
@@ -48,6 +50,8 @@ interface CreatePrototypeModalProps {
 export function CreatePrototypeModal({
   isOnMainBranch,
   hasUncommittedChanges,
+  currentBranch,
+  mode = 'from-here',
   onDismiss,
   onSuccess
 }: CreatePrototypeModalProps) {
@@ -70,6 +74,11 @@ export function CreatePrototypeModal({
   const validateNameFormat = (value: string): boolean => {
     if (value.length < 2) {
       setValidationError('Name must be at least 2 characters');
+      return false;
+    }
+
+    if (value.length > 60) {
+      setValidationError('Name must be 60 characters or less');
       return false;
     }
 
@@ -124,9 +133,10 @@ export function CreatePrototypeModal({
 
   const createMutation = useMutation({
     mutationFn: async (prototypeName: string) => {
+      const fromBranch = mode === 'from-scratch' ? 'main' : currentBranch;
       return api.createPrototype({
         name: prototypeName,
-        fromBranch: 'main',
+        fromBranch,
         saveCurrentWork: hasUncommittedChanges
       });
     },
@@ -177,17 +187,28 @@ export function CreatePrototypeModal({
     return undefined;
   };
 
+  const modalTitle = mode === 'from-scratch' 
+    ? 'Create new prototype from scratch'
+    : 'Create new prototype from here';
+
   return (
     <Modal
-      title="Create new prototype"
+      title={modalTitle}
       isOpen
       onDismiss={onDismiss}
       className={styles.modalContent}
     >
       <Stack direction="column" gap={2}>
-        {isOnMainBranch && hasUncommittedChanges && (
+        {mode === 'from-here' && (
+          <Alert title="Branching from Current" severity="info">
+            New prototype will be created from <strong>{currentBranch}</strong>
+            {hasUncommittedChanges && ', including your uncommitted changes'}.
+          </Alert>
+        )}
+        
+        {mode === 'from-scratch' && hasUncommittedChanges && (
           <Alert title="Save Current Work" severity="info">
-            Your uncommitted changes will be included in the new prototype.
+            Your uncommitted changes will be saved before creating the new prototype from main.
           </Alert>
         )}
 
