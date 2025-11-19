@@ -132,19 +132,19 @@ app.post('/setup/validate-token', async (req, res) => {
       return res.status(400).json({ valid: false, error: 'Repository info not available' });
     }
 
-    const github = new GitHubOperations({
-      token,
-      owner: repoInfo.owner,
-      repo: repoInfo.repo
-    });
-
-    const validation = await github.validateToken();
+    const validation = await GitHubOperations.validateToken(token);
     
     if (!validation.valid) {
       return res.json(validation);
     }
 
     // Also check repo access
+    const github = new GitHubOperations({
+      token,
+      owner: repoInfo.owner,
+      repo: repoInfo.repo
+    });
+    
     const hasAccess = await github.checkRepoAccess();
     if (!hasAccess) {
       return res.json({

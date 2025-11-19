@@ -23,11 +23,12 @@ export class GitHubOperations {
   }
 
   /**
-   * Validate the token and get authenticated user
+   * Validate a token and get authenticated user (static method)
    */
-  async validateToken(): Promise<{ valid: boolean; username?: string; error?: string }> {
+  static async validateToken(token: string): Promise<{ valid: boolean; username?: string; error?: string }> {
     try {
-      const { data } = await this.octokit.rest.users.getAuthenticated();
+      const octokit = new Octokit({ auth: token });
+      const { data } = await octokit.rest.users.getAuthenticated();
       return {
         valid: true,
         username: data.login

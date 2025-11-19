@@ -225,12 +225,7 @@ async function main() {
       
       // Try to validate token and get username
       try {
-        const github = new GitHubOperations({
-          token,
-          owner: 'grafana',
-          repo: 'grafana'
-        });
-        const validation = await github.validateToken();
+        const validation = await GitHubOperations.validateToken(token);
         
         if (validation.valid && validation.username) {
           addCheck({
