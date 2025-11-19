@@ -1,6 +1,9 @@
 // Frontend API client for overlay
 const API_BASE = 'http://localhost:3200';
 
+// Re-export ComboboxOption for convenience
+export type { ComboboxOption } from '@grafana/ui';
+
 export interface SetupStatus {
   configured: boolean;
   username?: string;
@@ -126,5 +129,195 @@ export async function getDeploymentStatus(prNumber: number): Promise<DeploymentS
 export async function getMCPStatus(): Promise<MCPStatusResponse> {
   const res = await fetch(`${API_BASE}/api/mcp-status`);
   if (!res.ok) throw new Error('Failed to get MCP status');
+  return res.json();
+}
+
+// Prototype Manager APIs
+
+/**
+ * Prototype deployment status
+ * - Local: 📍 Never shared, no PR exists
+ * - Deployed: 🚀 PR exists, live on GitHub Pages
+ * - OutOfSync: ⚠️ Local & remote diverged (future enhancement)
+ */
+export enum PrototypeStatus {
+  Local = 'local',
+  Deployed = 'deployed',
+  OutOfSync = 'out-of-sync' // Not yet implemented in backend
+}
+
+export enum PRStatus {
+  Open = 'open',
+  Closed = 'closed'
+}
+
+export interface PrototypeInfo {
+  name: string;
+  branchName: string;
+  username: string;
+  status: PrototypeStatus;
+  hasWipCommit: boolean;
+  isCurrent: boolean;
+  lastModified: string;
+  createdAt: string;
+  prInfo?: {
+    number: number;
+    url: string;
+    previewUrl: string;
+    status: PRStatus;
+  };
+}
+
+export interface PrototypeListResponse {
+  prototypes: PrototypeInfo[];
+  currentBranch: string;
+  isOnMainBranch: boolean;
+  hasUncommittedChanges: boolean;
+}
+
+export interface CreatePrototypeRequest {
+  name: string;
+  fromBranch?: string;
+  saveCurrentWork?: boolean;
+}
+
+export interface CreatePrototypeResponse {
+  success: boolean;
+  branchName: string;
+  hasWipCommit: boolean;
+}
+
+export interface SwitchPrototypeRequest {
+  targetBranch: string;
+}
+
+export interface SwitchPrototypeResponse {
+  success: boolean;
+  hasWipCommit: boolean;
+  autoSaved: boolean;
+}
+
+export interface RenamePrototypeRequest {
+  oldName: string;
+  newName: string;
+}
+
+export interface RenamePrototypeResponse {
+  success: boolean;
+  newBranchName: string;
+  isDeployed: boolean;
+  warning?: string;
+}
+
+export interface DeletePrototypeResponse {
+  success: boolean;
+  closedPR?: number;
+  switchedToBranch: string;
+}
+
+export interface AutoSaveResponse {
+  success: boolean;
+  commitHash: string | null;
+  wasAmended: boolean;
+}
+
+export interface ConvertWipRequest {
+  message: string;
+}
+
+export interface ConvertWipResponse {
+  success: boolean;
+  commitHash: string;
+}
+
+// List all prototypes
+export async function listPrototypes(): Promise<PrototypeListResponse> {
+  const res = await fetch(`${API_BASE}/api/prototypes`);
+  if (!res.ok) throw new Error('Failed to list prototypes');
+  return res.json();
+}
+
+// Create new prototype
+export async function createPrototype(data: CreatePrototypeRequest): Promise<CreatePrototypeResponse> {
+  const res = await fetch(`${API_BASE}/api/prototype/create`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to create prototype');
+  }
+  return res.json();
+}
+
+// Switch to prototype
+export async function switchPrototype(data: SwitchPrototypeRequest): Promise<SwitchPrototypeResponse> {
+  const res = await fetch(`${API_BASE}/api/prototype/switch`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to switch prototype');
+  }
+  return res.json();
+}
+
+// Rename prototype
+export async function renamePrototype(data: RenamePrototypeRequest): Promise<RenamePrototypeResponse> {
+  const res = await fetch(`${API_BASE}/api/prototype/rename`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to rename prototype');
+  }
+  return res.json();
+}
+
+// Delete prototype
+export async function deletePrototype(name: string, deleteRemote: boolean = false): Promise<DeletePrototypeResponse> {
+  const url = new URL(`${API_BASE}/api/prototype/${encodeURIComponent(name)}`);
+  if (deleteRemote) {
+    url.searchParams.set('deleteRemote', 'true');
+  }
+  
+  const res = await fetch(url.toString(), {
+    method: 'DELETE'
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to delete prototype');
+  }
+  return res.json();
+}
+
+// Auto-save current work
+export async function autoSave(): Promise<AutoSaveResponse> {
+  const res = await fetch(`${API_BASE}/api/prototype/auto-save`, {
+    method: 'POST'
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to auto-save');
+  }
+  return res.json();
+}
+
+// Convert WIP commit to real commit
+export async function convertWipCommit(data: ConvertWipRequest): Promise<ConvertWipResponse> {
+  const res = await fetch(`${API_BASE}/api/prototype/commit-wip`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!res.ok) {
+    const error = await res.json();
+    throw new Error(error.error || 'Failed to convert WIP commit');
+  }
   return res.json();
 }

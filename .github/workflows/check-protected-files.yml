@@ -33,7 +33,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Check for protected file changes
+      - name: Check for allowed file changes
         if: steps.check_branch.outputs.is_prototype == 'true'
         id: check_files
         run: |
@@ -44,54 +44,60 @@ jobs:
           echo "$CHANGED_FILES"
           echo ""
 
-          # List of protected paths (prototype branches should only modify src/)
-          PROTECTED_PATHS=(
-            "server/"
-            ".github/"
-            "tsconfig.json"
-            "tsconfig.server.json"
-            "vite.config.ts"
-            ".gitignore"
-            "README.md"
+          # Whitelist: only these paths can be modified on prototype branches
+          ALLOWED_PATHS=(
+            "src/prototype/"
+            "package.json"
+            "package-lock.json"
+            "public/custom-icons/"
           )
 
           VIOLATIONS=()
 
-          for path in "${PROTECTED_PATHS[@]}"; do
-            if echo "$CHANGED_FILES" | grep -q -- "^$path"; then
-              VIOLATIONS+=("$path")
+          while IFS= read -r file; do
+            [ -z "$file" ] && continue
+            
+            allowed=false
+            for allowed_path in "${ALLOWED_PATHS[@]}"; do
+              if [[ "$file" == "$allowed_path"* ]]; then
+                allowed=true
+                break
+              fi
+            done
+            
+            if [ "$allowed" = false ]; then
+              VIOLATIONS+=("$file")
             fi
-          done
+          done <<< "$CHANGED_FILES"
 
           if [ ${#VIOLATIONS[@]} -gt 0 ]; then
             echo "violations=true" >> $GITHUB_OUTPUT
-            echo "❌ ERROR: Prototype branches cannot modify protected files/directories"
+            echo "❌ ERROR: Prototype branches can only modify allowed paths"
             echo ""
-            echo "Violations found:"
+            echo "Disallowed files found:"
             for violation in "${VIOLATIONS[@]}"; do
               echo "  - $violation"
             done
             exit 1
           else
             echo "violations=false" >> $GITHUB_OUTPUT
-            echo "✓ No protected files modified"
+            echo "✓ All changes are in allowed paths"
           fi
 
       - name: Comment on PR if violations found
         if: steps.check_files.outputs.violations == 'true'
         run: |
-          COMMENT_BODY=$'## ⚠️ Protected Files Modified\n\n'\
-          $'This prototype branch has modifications to protected files or directories.\n\n'\
-          $'**Prototype branches should only modify:**\n'\
-          $'- Files in `src/` directory (your prototype code)\n\n'\
-          $'**Protected paths that cannot be modified:**\n'\
-          $'- `server/` - Backend server code\n'\
-          $'- `.github/` - CI/CD workflows\n'\
-          $'- `package.json` - Dependencies\n'\
-          $'- `tsconfig.json` - TypeScript configuration\n'\
-          $'- `vite.config.ts` - Build configuration\n'\
-          $'- Other root configuration files\n\n'\
-          $'Please revert changes to protected files and only include your prototype code.\n'
+          COMMENT_BODY=$'## ⚠️ Files Outside Allowed Paths\n\n'\
+          $'This prototype branch has modifications outside the allowed paths.\n\n'\
+          $'**Prototype branches can ONLY modify:**\n'\
+          $'- `src/prototype/` - Your prototype code and components\n'\
+          $'- `package.json` / `package-lock.json` - Dependencies your prototype needs\n'\
+          $'- `public/custom-icons/` - Prototype-specific custom SVG icons\n\n'\
+          $'**All other paths are restricted:**\n'\
+          $'- Infrastructure code (`src/` outside of `prototype/`, `server/`, `.github/`, etc.)\n'\
+          $'- Configuration files (`tsconfig.json`, `vite.config.ts`, etc.)\n'\
+          $'- Root files (`README.md`, `index.html`, etc.)\n\n'\
+          $'Please revert changes to disallowed files and keep modifications within the allowed paths.\n'
 
           PR_NUMBER=$(jq -r .pull_request.number "$GITHUB_EVENT_PATH")
 

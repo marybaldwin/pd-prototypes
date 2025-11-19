@@ -34,6 +34,15 @@ jobs:
           echo "PR_NUMBER=$PR_NUMBER" >> $GITHUB_ENV
           echo "COMMENTER=$COMMENTER" >> $GITHUB_ENV
       
+      - name: Acknowledge delete request
+        run: |
+          printf '%s\n\n%s' \
+            "🔄 **Processing deletion request...**" \
+            "Verifying permissions and removing prototype from GitHub Pages." \
+            | jq -Rs '{body: .}' | gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/comments --input -
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      
       - name: Get PR details
         run: |
           PR_AUTHOR=$(gh api repos/"$GITHUB_REPOSITORY"/pulls/"$PR_NUMBER" --jq '.user.login')
@@ -46,15 +55,26 @@ jobs:
       
       - name: Extract username from branch
         run: |
+          # Support new format: {username}__{prototype-name}
           if [[ "$BRANCH" =~ ^(.+)__(.+)$ ]]; then
             USERNAME="${BASH_REMATCH[1]}"
             PROTOTYPE="${BASH_REMATCH[2]}"
-            echo "USERNAME=$USERNAME" >> $GITHUB_ENV
-            echo "PROTOTYPE=$PROTOTYPE" >> $GITHUB_ENV
+          # Support legacy format: {username}-prototype-{prototype-name}
+          elif [[ "$BRANCH" =~ ^(.+)-prototype-(.+)$ ]]; then
+            USERNAME="${BASH_REMATCH[1]}"
+            PROTOTYPE="${BASH_REMATCH[2]}"
           else
-            echo "❌ Invalid branch format: $BRANCH"
+            printf '%s\n\n%s\n%s' \
+              "❌ **Invalid branch format**" \
+              "Branch: \`$BRANCH\`" \
+              "Expected: \`{username}__{prototype}\` or \`{username}-prototype-{prototype}\`" \
+              | GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/comments --input -
             exit 1
           fi
+          
+          echo "USERNAME=$USERNAME" >> $GITHUB_ENV
+          echo "PROTOTYPE=$PROTOTYPE" >> $GITHUB_ENV
+          echo "✓ Extracted: $USERNAME / $PROTOTYPE"
       
       - name: Verify permissions
         run: |
@@ -109,8 +129,8 @@ jobs:
       
       - name: Regenerate user index
         run: |
-          # Clone main to get scripts
-          git clone --depth 1 "https://github.com/$GITHUB_REPOSITORY.git" temp
+          # Clone main to get scripts (using token for authentication)
+          git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" temp
           cd temp
           npm ci
           npx tsx scripts/generate-user-index.ts "$USERNAME" "$GITHUB_REPOSITORY"
@@ -124,6 +144,8 @@ jobs:
             git commit -m "Update index for $USERNAME"
             git push
           fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       
       - name: Create audit log
         if: env.IS_ADMIN_ACTION == 'true'

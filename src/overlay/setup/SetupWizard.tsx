@@ -1,14 +1,17 @@
 import { useState, useRef } from 'react';
-import { Button, Text, Stack, SecretInput, Alert, TextLink, InlineToast } from '@grafana/ui';
+import { Button, Text, Stack, SecretInput, Alert, TextLink, InlineToast, useStyles2 } from '@grafana/ui';
 import { css } from '@emotion/css';
+import { GrafanaTheme2 } from '@grafana/data';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import * as api from './api';
+import * as api from '../api';
 
 export function SetupWizard() {
   const [token, setToken] = useState('');
   const [validationError, setValidationError] = useState('');
   const [showSuccessToast, setShowSuccessToast] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
   const saveButtonRef = useRef<HTMLButtonElement>(null);
+  const styles = useStyles2(getStyles);
 
   // Check if already configured
   const { data: setupStatus, isLoading: isLoadingSetup } = useQuery({
@@ -34,7 +37,8 @@ export function SetupWizard() {
   const saveMutation = useMutation({
     mutationFn: api.saveToken,
     onSuccess: () => {
-      // Show success toast briefly before reload
+      // Show success state immediately
+      setIsSuccess(true);
       setShowSuccessToast(true);
       setTimeout(() => {
         window.location.reload();
@@ -112,12 +116,14 @@ export function SetupWizard() {
         </div>
         <Button
           ref={saveButtonRef}
-          icon={isLoading ? 'fa fa-spinner' : 'save'}
+          icon={isLoading ? 'fa fa-spinner' : isSuccess ? 'check' : 'save'}
           size="md"
           variant="primary"
-          tooltip="Save token"
+          tooltip={isSuccess ? 'Token saved!' : 'Save token'}
           onClick={handleSaveToken}
-          disabled={!token || token.length < 10 || isLoading}
+          disabled={!token || token.length < 10 || isLoading || isSuccess}
+          className={isSuccess ? styles.successButton : undefined}
+          aria-label={isSuccess ? 'Token successfully saved' : 'Save token'}
         />
       </Stack>
 
@@ -129,3 +135,22 @@ export function SetupWizard() {
     </Stack>
   );
 }
+
+const getStyles = (theme: GrafanaTheme2) => ({
+  successButton: css({
+    backgroundColor: theme.colors.success.main,
+    borderColor: theme.colors.success.main,
+    color: theme.colors.success.contrastText,
+    
+    '&:hover': {
+      backgroundColor: theme.colors.success.shade,
+      borderColor: theme.colors.success.shade,
+    },
+    
+    '&:disabled': {
+      backgroundColor: theme.colors.success.main,
+      borderColor: theme.colors.success.main,
+      opacity: 0.9,
+    },
+  }),
+});

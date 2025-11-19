@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Stack, Button, Alert, Text, Icon, TextLink, useStyles2 } from '@grafana/ui';
 import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
-import { MCPServer } from './api';
+import { MCPServer, MCPTool } from '../api';
 
 interface MCPServerCardProps {
   server: MCPServer;
@@ -158,7 +158,7 @@ export function MCPServerCard({ server, isExpanded, onToggleExpanded }: MCPServe
           </Text>
         </div>
         <div className={styles.agentIconsContainer}>
-          {server.agents.map((agent) => (
+          {server.agents.map((agent: 'claude' | 'cursor') => (
             <span
               key={agent}
               className={styles.agentIconWrapper}
@@ -172,7 +172,7 @@ export function MCPServerCard({ server, isExpanded, onToggleExpanded }: MCPServe
 
       {isConnected && hasTools && isExpanded && (
         <div className={styles.toolsList}>
-          {server.tools.map((tool, index) => (
+          {server.tools.map((tool: MCPTool, index: number) => (
             <div key={tool.name} className={`${styles.toolItem} ${index % 2 === 1 ? styles.toolItemOdd : ''}`}>
               <div className={styles.toolName}>{tool.name}</div>
               {tool.description && <div className={styles.toolDescription}>{tool.description}</div>}

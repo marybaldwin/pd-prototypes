@@ -4,11 +4,13 @@ import dotenv from 'dotenv';
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { execSync } from 'child_process';
-import { GitOperations, getRepoInfo } from './git.js';
-import { GitHubOperations } from './github.js';
+import { execSync, spawn, ChildProcess } from 'child_process';
+import simpleGit from 'simple-git';
+import { GitOperations, getRepoInfo } from './git';
+import { GitHubOperations } from './github';
+import { PrototypeOperations } from './prototype';
 
-dotenv.config({ path: '.env.local' });
+dotenv.config({ path: '.env.local', quiet: true });
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -52,6 +54,26 @@ function getGitOps(): GitOperations | null {
     repoOwner: repoInfo.owner,
     repoName: repoInfo.repo
   });
+}
+
+// Helper to get Prototype operations instance
+function getPrototypeOps(): PrototypeOperations | null {
+  const gitOps = getGitOps();
+  const githubOps = getGitHubOps();
+  
+  if (!gitOps || !githubOps || !currentUsername || !repoInfo) return null;
+  
+  const repoRoot = path.resolve(__dirname, '..');
+  const git = simpleGit(repoRoot);
+  
+  return new PrototypeOperations(
+    git,
+    gitOps,
+    githubOps,
+    currentUsername,
+    repoInfo.owner,
+    repoInfo.repo
+  );
 }
 
 // Health check
@@ -297,6 +319,175 @@ app.get('/api/deployment-status/:prNumber', async (req, res) => {
   }
 });
 
+// API: List all prototypes
+app.get('/api/prototypes', async (_req, res) => {
+  try {
+    const prototypeOps = getPrototypeOps();
+    if (!prototypeOps) {
+      return res.status(401).json({ error: 'Not configured' });
+    }
+
+    const git = getGitOps();
+    if (!git) {
+      return res.status(401).json({ error: 'Not configured' });
+    }
+
+    const currentBranch = await git.getCurrentBranch();
+    const prototypes = await prototypeOps.listPrototypes(currentBranch);
+    const status = await git.getStatus();
+
+    res.json({
+      prototypes,
+      currentBranch,
+      isOnMainBranch: currentBranch === 'main',
+      hasUncommittedChanges: !status.isClean()
+    });
+  } catch (error: any) {
+    console.error('List prototypes error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// API: Create new prototype
+app.post('/api/prototype/create', async (req, res) => {
+  try {
+    const { name, fromBranch, saveCurrentWork } = req.body;
+
+    if (!name) {
+      return res.status(400).json({ error: 'Prototype name is required' });
+    }
+
+    const prototypeOps = getPrototypeOps();
+    if (!prototypeOps) {
+      return res.status(401).json({ error: 'Not configured' });
+    }
+
+    const result = await prototypeOps.createPrototype({
+      name,
+      fromBranch,
+      saveCurrentWork
+    });
+
+    res.json(result);
+  } catch (error: any) {
+    console.error('Create prototype error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// API: Switch prototype
+app.post('/api/prototype/switch', async (req, res) => {
+  try {
+    const { targetBranch } = req.body;
+
+    if (!targetBranch) {
+      return res.status(400).json({ error: 'Target branch is required' });
+    }
+
+    const prototypeOps = getPrototypeOps();
+    if (!prototypeOps) {
+      return res.status(401).json({ error: 'Not configured' });
+    }
+
+    const result = await prototypeOps.switchPrototype(targetBranch);
+    res.json(result);
+  } catch (error: any) {
+    console.error('Switch prototype error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// API: Rename prototype
+app.post('/api/prototype/rename', async (req, res) => {
+  try {
+    const { oldName, newName } = req.body;
+
+    if (!oldName || !newName) {
+      return res.status(400).json({ error: 'Old and new names are required' });
+    }
+
+    const prototypeOps = getPrototypeOps();
+    if (!prototypeOps) {
+      return res.status(401).json({ error: 'Not configured' });
+    }
+
+    const result = await prototypeOps.renamePrototype({ oldName, newName });
+    res.json(result);
+  } catch (error: any) {
+    console.error('Rename prototype error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// API: Delete prototype
+app.delete('/api/prototype/:name', async (req, res) => {
+  try {
+    const { name } = req.params;
+    const { deleteRemote } = req.query;
+
+    if (!name) {
+      return res.status(400).json({ error: 'Prototype name is required' });
+    }
+
+    const prototypeOps = getPrototypeOps();
+    if (!prototypeOps) {
+      return res.status(401).json({ error: 'Not configured' });
+    }
+
+    const result = await prototypeOps.deletePrototype({
+      name,
+      deleteRemote: deleteRemote === 'true'
+    });
+
+    res.json(result);
+  } catch (error: any) {
+    console.error('Delete prototype error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// API: Auto-save current work
+app.post('/api/prototype/auto-save', async (_req, res) => {
+  try {
+    const git = getGitOps();
+    if (!git) {
+      return res.status(401).json({ error: 'Not configured' });
+    }
+
+    const result = await git.autoSaveWork();
+    res.json({
+      success: true,
+      commitHash: result.commitHash,
+      wasAmended: result.wasAmended
+    });
+  } catch (error: any) {
+    console.error('Auto-save error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// API: Convert WIP commit to real commit
+app.post('/api/prototype/commit-wip', async (req, res) => {
+  try {
+    const { message } = req.body;
+
+    if (!message) {
+      return res.status(400).json({ error: 'Commit message is required' });
+    }
+
+    const prototypeOps = getPrototypeOps();
+    if (!prototypeOps) {
+      return res.status(401).json({ error: 'Not configured' });
+    }
+
+    const result = await prototypeOps.convertWipCommit(message);
+    res.json(result);
+  } catch (error: any) {
+    console.error('Convert WIP error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Helper function to strip ANSI escape codes
 function stripAnsi(str: string): string {
   // eslint-disable-next-line no-control-regex
@@ -341,29 +532,61 @@ function parseMcpListOutput(output: string, agent: 'claude' | 'cursor'): any[] {
   }).filter(Boolean);
 }
 
-// Helper function with enforced timeout using Promise.race
+// Helper function with enforced timeout that kills child processes
 function execWithTimeout(command: string, timeoutMs: number): Promise<string> {
   return new Promise((resolve, reject) => {
+    // Parse command respecting quotes
+    const parts = command.match(/(?:[^\s"]+|"[^"]*")+/g) || [];
+    const cmd = parts[0];
+    if (!cmd) {
+      reject(new Error('Invalid command'));
+      return;
+    }
+    const args = parts.slice(1).map(arg => arg.replace(/^"|"$/g, '')); // Remove quotes
+    
+    const child: ChildProcess = spawn(cmd, args, {
+      env: { 
+        ...process.env, 
+        HOME: process.env.HOME,
+        PATH: `${process.env.HOME}/.local/bin:${process.env.PATH}`
+      }
+    });
+
+    let stdout = '';
+    let stderr = '';
+    let timedOut = false;
+
     const timeout = setTimeout(() => {
+      timedOut = true;
+      child.kill('SIGKILL'); // Force kill the process
       reject(new Error(`Command timed out after ${timeoutMs}ms: ${command}`));
     }, timeoutMs);
 
-    try {
-      const output = execSync(command, {
-        encoding: 'utf-8',
-        timeout: timeoutMs,
-        env: { 
-          ...process.env, 
-          HOME: process.env.HOME,
-          PATH: `${process.env.HOME}/.local/bin:${process.env.PATH}`
-        }
-      });
+    child.stdout?.on('data', (data: Buffer) => {
+      stdout += data.toString();
+    });
+
+    child.stderr?.on('data', (data: Buffer) => {
+      stderr += data.toString();
+    });
+
+    child.on('close', (code: number) => {
       clearTimeout(timeout);
-      resolve(output);
-    } catch (error) {
+      if (timedOut) return; // Already rejected
+      
+      if (code === 0) {
+        resolve(stdout);
+      } else {
+        reject(new Error(`Command failed with code ${code}: ${stderr || stdout}`));
+      }
+    });
+
+    child.on('error', (error: Error) => {
       clearTimeout(timeout);
-      reject(error);
-    }
+      if (!timedOut) {
+        reject(error);
+      }
+    });
   });
 }
 

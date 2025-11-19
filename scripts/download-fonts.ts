@@ -1,10 +1,17 @@
-import { writeFileSync, mkdirSync } from 'fs';
+import { writeFileSync, mkdirSync, existsSync } from 'fs';
 import { join } from 'path';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+
+// Check if fonts already exist (skip if already downloaded)
+const firstFontPath = join(process.cwd(), 'public/fonts/inter/Inter-Regular.woff2');
+if (existsSync(firstFontPath)) {
+  console.log('✓ Fonts already present, skipping download.');
+  process.exit(0);
+}
 
 // Font files needed by Grafana UI GlobalStyles
 const fonts = [
