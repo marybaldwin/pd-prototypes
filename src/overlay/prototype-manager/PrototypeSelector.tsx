@@ -222,10 +222,10 @@ export function PrototypeSelector({
                 
                 <Menu.Divider />
                 
-                {/* Primary Action: Share/Publish */}
+                {/* Primary Action: Publish */}
                 <Menu.Item 
-                  label={currentPrototype.status === api.PrototypeStatus.Deployed ? 'Publish' : 'Share'}
-                  icon={currentPrototype.status === api.PrototypeStatus.Deployed ? 'rocket' : 'share-alt'}
+                  label="Publish"
+                  icon="rocket"
                   onClick={onShare}
                 />
                 
