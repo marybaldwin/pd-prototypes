@@ -57,6 +57,11 @@ export function RenamePrototypeModal({
       return false;
     }
 
+    if (value.length > 60) {
+      setValidationError('Name must be 60 characters or less');
+      return false;
+    }
+
     if (!/^[a-z0-9_-]+$/.test(value)) {
       setValidationError('Use only lowercase letters, numbers, hyphens, and underscores');
       return false;
