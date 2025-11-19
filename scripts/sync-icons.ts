@@ -1,4 +1,4 @@
-import { writeFileSync, mkdirSync, existsSync, readdirSync } from 'fs';
+import { mkdirSync, existsSync, readdirSync, rmSync, copyFileSync } from 'fs';
 import { join } from 'path';
 import { execSync } from 'child_process';
 
@@ -25,8 +25,8 @@ console.log('Downloading official Grafana icons from GitHub...\n');
 try {
   // Clone only the icons directory using sparse checkout
   console.log('Setting up sparse checkout...');
-  execSync(`rm -rf ${TEMP_DIR}`, { stdio: 'ignore' });
-  execSync(`mkdir -p ${TEMP_DIR}`);
+  rmSync(TEMP_DIR, { recursive: true, force: true });
+  mkdirSync(TEMP_DIR, { recursive: true });
   
   execSync(`git clone --depth 1 --filter=blob:none --sparse ${GRAFANA_REPO} ${TEMP_DIR}`, { 
     stdio: 'inherit' 
@@ -47,15 +47,24 @@ try {
     
     try {
       mkdirSync(targetDir, { recursive: true });
-      const result = execSync(`cp -r ${sourceDir}/*.svg ${targetDir}/ 2>&1 || echo "No files in ${dir}"`, { 
-        encoding: 'utf8' 
-      });
       
-      const count = execSync(`ls ${targetDir}/*.svg 2>/dev/null | wc -l`, { encoding: 'utf8' }).trim();
-      console.log(`✓ ${dir}: ${count} icons`);
-      totalCopied += parseInt(count);
+      if (existsSync(sourceDir)) {
+        const files = readdirSync(sourceDir).filter(f => f.endsWith('.svg'));
+        
+        for (const file of files) {
+          const sourcePath = join(sourceDir, file);
+          const targetPath = join(targetDir, file);
+          copyFileSync(sourcePath, targetPath);
+        }
+        
+        const count = files.length;
+        console.log(`✓ ${dir}: ${count} icons`);
+        totalCopied += count;
+      } else {
+        console.log(`  ${dir}: Directory not found, skipping`);
+      }
     } catch (error) {
-      console.log(`  ${dir}: No icons found or already empty`);
+      console.log(`  ${dir}: No icons found or error copying`);
     }
   }
   
@@ -67,15 +76,14 @@ try {
   
   if (existsSync(prototypeIconsSource)) {
     try {
-      const protoFiles = execSync(
-        `ls ${prototypeIconsSource}/*.svg 2>/dev/null || true`,
-        { encoding: 'utf8' }
-      ).trim().split('\n').filter(f => f.endsWith('.svg'));
+      const protoFiles = readdirSync(prototypeIconsSource).filter(f => f.endsWith('.svg'));
       
       if (protoFiles.length > 0) {
-        protoFiles.forEach(file => {
-          execSync(`cp ${file} ${customIconsTarget}/`);
-        });
+        for (const file of protoFiles) {
+          const sourcePath = join(prototypeIconsSource, file);
+          const targetPath = join(customIconsTarget, file);
+          copyFileSync(sourcePath, targetPath);
+        }
         console.log(`\n✅ Copied ${protoFiles.length} prototype-specific custom icon(s) for local dev`);
       }
     } catch (error) {
@@ -85,7 +93,7 @@ try {
   
   // Cleanup
   console.log('\nCleaning up...');
-  execSync(`rm -rf ${TEMP_DIR}`, { stdio: 'ignore' });
+  rmSync(TEMP_DIR, { recursive: true, force: true });
   console.log('✓ Done!\n');
   
 } catch (error) {
