@@ -63,17 +63,12 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
         console.log('Changes auto-saved');
       }
       
-      // Vite will auto-restart via post-checkout hook, so reload the page
-      setTimeout(() => {
-        window.location.reload();
-      }, 500);
+      // Invalidate queries to refetch prototype list
+      // Vite HMR will automatically detect file changes and update the page
+      queryClient.invalidateQueries({ queryKey: ['prototypes'] });
     },
     onError: (error: Error) => {
       setErrorMessage(error.message);
-      // If switch fails, still try to reload in case the branch changed
-      setTimeout(() => {
-        window.location.reload();
-      }, 1000);
     }
   });
 
