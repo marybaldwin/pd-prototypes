@@ -1,6 +1,7 @@
 import { useStyles2, Text } from '@grafana/ui';
 import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
+import img from './img/real-mvp.png';
 
 /**
  * Prototype component
@@ -11,9 +12,7 @@ export function Prototype() {
 
   return (
     <div className={styles.container}>
-      <Text color="secondary" element='h3' italic>
-        We've only just begun&hellip;
-      </Text>
+      <img src={img} alt="Real MVP" />
     </div>
   );
 }
