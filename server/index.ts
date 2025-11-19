@@ -25,6 +25,20 @@ let currentToken: string | null = process.env.GITHUB_TOKEN || null;
 let currentUsername: string | null = null;
 let repoInfo: { owner: string; repo: string } | null = null;
 
+
+// If token exists, load username
+if (currentToken && repoInfo) {
+  try {
+    const github = getGitHubOps();
+    if (github) {
+      const user = await github.getUser();
+      currentUsername = user.username;
+    }
+  } catch (error) {
+    console.error('Failed to load GitHub user:', error);
+  }
+}
+
 // Initialize repo info on startup
 (async () => {
   repoInfo = await getRepoInfo();

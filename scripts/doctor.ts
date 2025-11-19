@@ -2,6 +2,7 @@ import { execSync } from 'child_process';
 import { existsSync, readFileSync, readdirSync } from 'fs';
 import { join } from 'path';
 import * as net from 'net';
+import { GitHubOperations } from '../server/github.js';
 
 const projectRoot = process.cwd();
 
@@ -218,13 +219,41 @@ async function main() {
   const envPath = join(projectRoot, '.env.local');
   if (existsSync(envPath)) {
     const envContent = readFileSync(envPath, 'utf8');
-    const hasToken = envContent.includes('GITHUB_TOKEN=');
-    if (hasToken) {
-      addCheck({
-        name: 'GitHub token',
-        passed: true,
-        message: 'Configured'
-      });
+    const tokenMatch = envContent.match(/GITHUB_TOKEN=(.+)/);
+    if (tokenMatch) {
+      const token = tokenMatch[1].trim();
+      
+      // Try to validate token and get username
+      try {
+        const github = new GitHubOperations({
+          token,
+          owner: 'grafana',
+          repo: 'grafana'
+        });
+        const validation = await github.validateToken();
+        
+        if (validation.valid && validation.username) {
+          addCheck({
+            name: 'GitHub token',
+            passed: true,
+            message: `Configured (${validation.username})`
+          });
+        } else {
+          addCheck({
+            name: 'GitHub token',
+            passed: false,
+            message: 'Invalid token',
+            suggestion: 'Run "npm start" and follow the setup wizard to reconfigure'
+          });
+        }
+      } catch (error) {
+        // If validation fails, still show token is configured but couldn't validate
+        addCheck({
+          name: 'GitHub token',
+          passed: true,
+          message: 'Configured (validation failed)'
+        });
+      }
     } else {
       addCheck({
         name: 'GitHub token',
