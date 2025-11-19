@@ -1,11 +1,10 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Stack, Text, Spinner, Alert, useStyles2, useTheme2 } from '@grafana/ui';
 import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import * as api from '../api';
 import { PrototypeSelector } from './PrototypeSelector';
-import { PrototypeActions } from './PrototypeActions';
 import { CreatePrototypeModal } from './modals/CreatePrototypeModal';
 import { RenamePrototypeModal } from './modals/RenamePrototypeModal';
 import { DeletePrototypeDialog } from './modals/DeletePrototypeDialog';
@@ -36,6 +35,7 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
   const [showingModal, setShowingModal] = useState<ModalType | null>(null);
   const [selectedPrototype, setSelectedPrototype] = useState<api.PrototypeInfo | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [createMode, setCreateMode] = useState<'from-scratch' | 'from-here'>('from-here');
 
   // Check GitHub setup status
   const { data: setupStatus } = useQuery({
@@ -97,6 +97,21 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [autoSaveMutation]);
+
+  // Update page title when current prototype changes
+  useEffect(() => {
+    if (!prototypeList) return;
+    
+    const currentPrototype = prototypeList.prototypes.find(p => p.isCurrent);
+    if (currentPrototype) {
+      document.title = `${currentPrototype.name} | ${currentPrototype.username}`;
+    } else if (prototypeList.isOnMainBranch) {
+      document.title = 'main';
+    } else {
+      // On non-prototype branch, show branch name
+      document.title = prototypeList.currentBranch;
+    }
+  }, [prototypeList]);
 
   const handleSelect = async (option: api.ComboboxOption<string>) => {
     if (!option.value) return;
@@ -184,8 +199,6 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
     return null;
   }
 
-  const currentPrototype = prototypeList?.prototypes.find(p => p.isCurrent);
-
   return (
     <Stack direction="column" gap={2}>
       {prototypeError && (
@@ -212,24 +225,28 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
           isOnMainBranch={prototypeList?.isOnMainBranch || false}
           hasUncommittedChanges={prototypeList?.hasUncommittedChanges || false}
           onSelect={handleSelect}
-          onCreate={() => setShowingModal(ModalType.Create)}
-          isLoading={isLoadingPrototypes || switchMutation.isPending}
-        />
-
-      {currentPrototype && !prototypeList?.isOnMainBranch && (
-        <PrototypeActions
-          prototype={currentPrototype}
+          onCreate={() => {
+            setCreateMode('from-here');
+            setShowingModal(ModalType.Create);
+          }}
+          onCreateFromMain={() => {
+            setCreateMode('from-scratch');
+            setShowingModal(ModalType.Create);
+          }}
+          onConvertToPrototype={handleRename}
+          onShare={handleShare}
           onRename={handleRename}
           onDelete={handleDelete}
-          onShare={handleShare}
+          isLoading={isLoadingPrototypes || switchMutation.isPending}
         />
-      )}
 
       {/* Modals */}
       {showingModal === ModalType.Create && (
         <CreatePrototypeModal
           isOnMainBranch={prototypeList?.isOnMainBranch || false}
           hasUncommittedChanges={prototypeList?.hasUncommittedChanges || false}
+          currentBranch={prototypeList?.currentBranch || 'main'}
+          mode={createMode}
           onDismiss={() => setShowingModal(null)}
           onSuccess={handleCreateSuccess}
         />
