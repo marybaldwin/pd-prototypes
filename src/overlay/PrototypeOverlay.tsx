@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Stack, LinkButton, Text, Spinner, Alert, Button, useStyles2, Icon, TabsBar, Tab, TabContent, Drawer, IconButton, TextLink, Combobox, ComboboxOption, Divider, InlineField, Switch } from '@grafana/ui';
+import { Stack, LinkButton, Text, Spinner, Alert, Button, useStyles2, Icon, TabsBar, Tab, TabContent, Drawer, IconButton, TextLink, Combobox, ComboboxOption, Divider, InlineField, Switch, Input } from '@grafana/ui';
 import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
 import { useQuery } from '@tanstack/react-query';
@@ -243,6 +243,7 @@ export function PrototypeOverlay() {
           }
           onClose={() => setDrawerOpen(false)}
           size="sm"
+          width={300}
         >
           <div className={styles.drawerContentWrapper}>
             {isDev && (
@@ -313,9 +314,13 @@ export function PrototypeOverlay() {
                             {isDev && setupStatus?.configured ? (
                               <PrototypeManager onShared={handleShared} />
                             ) : (
-                              <Text variant="bodySmall" color="secondary">
-                                {prototypeMetadata?.name || 'Loading...'}
-                              </Text>
+                              <Input
+                                value={prototypeMetadata?.name || 'Loading...'}
+                                readOnly
+                                disabled
+                                width={35}
+                                aria-label="Current prototype"
+                              />
                             )}
                           </Stack>
                         </div>
