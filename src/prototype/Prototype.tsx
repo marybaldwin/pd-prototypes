@@ -1,7 +1,6 @@
-import { useStyles2 } from '@grafana/ui';
+import { useStyles2, Text } from '@grafana/ui';
 import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
-import realMvpImage from '../assets/real-mvp.png';
 
 /**
  * Prototype component
@@ -12,7 +11,9 @@ export function Prototype() {
 
   return (
     <div className={styles.container}>
-      <img src={realMvpImage} alt="Real MVP" />
+      <Text color="secondary" element='h3' italic>
+        We've only just begun&hellip;
+      </Text>
     </div>
   );
 }
@@ -20,10 +21,11 @@ export function Prototype() {
 const getStyles = (theme: GrafanaTheme2) => ({
   container: css({
     padding: theme.spacing(2),
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    height: '100%',
     width: '100%',
+    height: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
   }),
 });
