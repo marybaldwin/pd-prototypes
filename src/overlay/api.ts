@@ -134,10 +134,16 @@ export async function getMCPStatus(): Promise<MCPStatusResponse> {
 
 // Prototype Manager APIs
 
+/**
+ * Prototype deployment status
+ * - Local: 📍 Never shared, no PR exists
+ * - Deployed: 🚀 PR exists, live on GitHub Pages
+ * - OutOfSync: ⚠️ Local & remote diverged (future enhancement)
+ */
 export enum PrototypeStatus {
   Local = 'local',
   Deployed = 'deployed',
-  OutOfSync = 'out-of-sync'
+  OutOfSync = 'out-of-sync' // Not yet implemented in backend
 }
 
 export enum PRStatus {
