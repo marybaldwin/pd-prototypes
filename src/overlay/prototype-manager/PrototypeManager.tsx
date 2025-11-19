@@ -7,6 +7,7 @@ import * as api from '../api';
 import { PrototypeSelector } from './PrototypeSelector';
 import { CreatePrototypeModal } from './modals/CreatePrototypeModal';
 import { RenamePrototypeModal } from './modals/RenamePrototypeModal';
+import { ConvertPrototypeModal } from './modals/ConvertPrototypeModal';
 import { DeletePrototypeDialog } from './modals/DeletePrototypeDialog';
 import { WipCommitDialog } from './modals/WipCommitDialog';
 import { SharePrototypeModal } from './modals/SharePrototypeModal';
@@ -18,6 +19,7 @@ const getStyles = (theme: GrafanaTheme2) => ({
 export enum ModalType {
   Create = 'create',
   Rename = 'rename',
+  Convert = 'convert',
   Delete = 'delete',
   Wip = 'wip',
   Share = 'share'
@@ -140,6 +142,12 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
     }
   };
 
+  const handleConvertToPrototype = () => {
+    // For non-prototype branches, show convert modal
+    setSelectedPrototype(null); // No existing prototype
+    setShowingModal(ModalType.Convert);
+  };
+
   const handleRenameSuccess = () => {
     setShowingModal(null);
     setSelectedPrototype(null);
@@ -233,7 +241,7 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
             setCreateMode('from-scratch');
             setShowingModal(ModalType.Create);
           }}
-          onConvertToPrototype={handleRename}
+          onConvertToPrototype={handleConvertToPrototype}
           onShare={handleShare}
           onRename={handleRename}
           onDelete={handleDelete}
@@ -259,6 +267,15 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
             setShowingModal(null);
             setSelectedPrototype(null);
           }}
+          onSuccess={handleRenameSuccess}
+        />
+      )}
+
+      {showingModal === ModalType.Convert && (
+        <ConvertPrototypeModal
+          currentBranch={prototypeList?.currentBranch || ''}
+          hasUncommittedChanges={prototypeList?.hasUncommittedChanges || false}
+          onDismiss={() => setShowingModal(null)}
           onSuccess={handleRenameSuccess}
         />
       )}
