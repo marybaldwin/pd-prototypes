@@ -1,72 +1,78 @@
 #!/usr/bin/env node
+
 /**
  * Generates an index.html page for a user that lists all their prototypes
  * Usage: tsx scripts/generate-user-index.ts <username> <owner/repo>
  */
 
-import * as fs from 'fs';
-import * as path from 'path';
-import { execSync } from 'child_process';
+import { execSync } from 'node:child_process';
+import * as fs from 'node:fs';
+import * as path from 'node:path';
 
 const username = process.argv[2];
 const repository = process.argv[3];
 
 if (!username || !repository) {
-  console.error('Usage: tsx scripts/generate-user-index.ts <username> <owner/repo>');
-  process.exit(1);
+	console.error(
+		'Usage: tsx scripts/generate-user-index.ts <username> <owner/repo>',
+	);
+	process.exit(1);
 }
 
 const [repoOwner, repoName] = repository.split('/');
 if (!repoOwner || !repoName) {
-  console.error('Invalid repository format. Expected: owner/repo');
-  process.exit(1);
+	console.error('Invalid repository format. Expected: owner/repo');
+	process.exit(1);
 }
 
 interface Prototype {
-  name: string;
-  url: string;
-  lastModified?: string;
+	name: string;
+	url: string;
+	lastModified?: string;
 }
 
 /**
  * Fetches list of prototypes for a user from gh-pages branch
  */
 function getPrototypes(): Prototype[] {
-  try {
-    // Check if gh-pages branch exists locally
-    execSync('git fetch origin gh-pages:gh-pages 2>/dev/null || true', { stdio: 'pipe' });
-    
-    // List directories in username folder on gh-pages
-    const result = execSync(
-      `git ls-tree -d --name-only gh-pages:${username}/ 2>/dev/null || echo ""`,
-      { encoding: 'utf-8', stdio: 'pipe' }
-    );
-    
-    const prototypes = result
-      .split('\n')
-      .filter(Boolean)
-      .map((name) => ({
-        name,
-        url: `https://${repoOwner}.github.io/${repoName}/${username}/${name}/`,
-      }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-    
-    return prototypes;
-  } catch (error) {
-    // No prototypes yet or gh-pages doesn't exist
-    console.log('No existing prototypes found (this might be the first one)');
-    return [];
-  }
+	try {
+		// Check if gh-pages branch exists locally
+		execSync('git fetch origin gh-pages:gh-pages 2>/dev/null || true', {
+			stdio: 'pipe',
+		});
+
+		// List directories in username folder on gh-pages
+		const result = execSync(
+			`git ls-tree -d --name-only gh-pages:${username}/ 2>/dev/null || echo ""`,
+			{ encoding: 'utf-8', stdio: 'pipe' },
+		);
+
+		const prototypes = result
+			.split('\n')
+			.filter(Boolean)
+			.map((name) => ({
+				name,
+				url: `https://${repoOwner}.github.io/${repoName}/${username}/${name}/`,
+			}))
+			.sort((a, b) => a.name.localeCompare(b.name));
+
+		return prototypes;
+	} catch (_error) {
+		// No prototypes yet or gh-pages doesn't exist
+		console.log('No existing prototypes found (this might be the first one)');
+		return [];
+	}
 }
 
 /**
  * Generates HTML for the user index page
  */
 function generateHTML(prototypes: Prototype[]): string {
-  const prototypesList = prototypes.length > 0
-    ? prototypes
-        .map(
-          (p) => `
+	const prototypesList =
+		prototypes.length > 0
+			? prototypes
+					.map(
+						(p) => `
         <li class="prototype-item">
           <a href="${p.url}" class="prototype-link">
             <span class="prototype-name">${escapeHtml(p.name)}</span>
@@ -74,12 +80,12 @@ function generateHTML(prototypes: Prototype[]): string {
               <path d="M6 4L10 8L6 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </a>
-        </li>`
-        )
-        .join('')
-    : '<li class="empty-state">No prototypes yet. Create your first prototype to see it listed here.</li>';
+        </li>`,
+					)
+					.join('')
+			: '<li class="empty-state">No prototypes yet. Create your first prototype to see it listed here.</li>';
 
-  return `<!DOCTYPE html>
+	return `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -216,11 +222,11 @@ function generateHTML(prototypes: Prototype[]): string {
     </div>
     
     <div class="footer">
-      Generated ${new Date().toLocaleDateString('en-US', { 
-        year: 'numeric', 
-        month: 'long', 
-        day: 'numeric' 
-      })}
+      Generated ${new Date().toLocaleDateString('en-US', {
+				year: 'numeric',
+				month: 'long',
+				day: 'numeric',
+			})}
     </div>
   </div>
 </body>
@@ -232,39 +238,41 @@ function generateHTML(prototypes: Prototype[]): string {
  * Escapes HTML to prevent XSS
  */
 function escapeHtml(text: string): string {
-  const map: Record<string, string> = {
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#039;',
-  };
-  return text.replace(/[&<>"']/g, (m) => map[m]);
+	const map: Record<string, string> = {
+		'&': '&amp;',
+		'<': '&lt;',
+		'>': '&gt;',
+		'"': '&quot;',
+		"'": '&#039;',
+	};
+	return text.replace(/[&<>"']/g, (m) => map[m]);
 }
 
 /**
  * Main execution
  */
 function main() {
-  console.log(`Generating index page for user: ${username}`);
-  
-  const prototypes = getPrototypes();
-  console.log(`Found ${prototypes.length} prototype(s)`);
-  
-  const html = generateHTML(prototypes);
-  
-  // Create output directory
-  const outputDir = path.join(process.cwd(), 'dist-user-index');
-  if (!fs.existsSync(outputDir)) {
-    fs.mkdirSync(outputDir, { recursive: true });
-  }
-  
-  // Write index.html
-  const outputPath = path.join(outputDir, 'index.html');
-  fs.writeFileSync(outputPath, html);
-  
-  console.log(`✓ Generated user index at: ${outputPath}`);
-  console.log(`  Will be deployed to: https://${repoOwner}.github.io/${repoName}/${username}/`);
+	console.log(`Generating index page for user: ${username}`);
+
+	const prototypes = getPrototypes();
+	console.log(`Found ${prototypes.length} prototype(s)`);
+
+	const html = generateHTML(prototypes);
+
+	// Create output directory
+	const outputDir = path.join(process.cwd(), 'dist-user-index');
+	if (!fs.existsSync(outputDir)) {
+		fs.mkdirSync(outputDir, { recursive: true });
+	}
+
+	// Write index.html
+	const outputPath = path.join(outputDir, 'index.html');
+	fs.writeFileSync(outputPath, html);
+
+	console.log(`✓ Generated user index at: ${outputPath}`);
+	console.log(
+		`  Will be deployed to: https://${repoOwner}.github.io/${repoName}/${username}/`,
+	);
 }
 
 main();
