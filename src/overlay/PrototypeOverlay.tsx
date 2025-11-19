@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Stack, LinkButton, Text, Spinner, Alert, Button, useStyles2, Icon, TabsBar, Tab, TabContent, Drawer, IconButton, TextLink, Combobox, ComboboxOption, Divider, InlineField, Switch } from '@grafana/ui';
+import { Stack, LinkButton, Text, Spinner, Alert, Button, useStyles2, Icon, TabsBar, Tab, TabContent, Drawer, IconButton, TextLink, Combobox, ComboboxOption, Divider, InlineField, Switch, Input } from '@grafana/ui';
 import { css } from '@emotion/css';
 import { GrafanaTheme2 } from '@grafana/data';
 import { useQuery } from '@tanstack/react-query';
-import { SetupWizard } from './SetupWizard';
-import { ShareForm } from './ShareForm';
-import { MCPServerCard } from './MCPServerCard';
+import { SetupWizard } from './setup/SetupWizard';
+import { PrototypeManager } from './prototype-manager';
+import { MCPServerCard } from './mcp/MCPServerCard';
 import { useAppTheme, AVAILABLE_THEMES, ThemeId } from '../ThemeProvider';
 import { useAppChrome } from '../AppChromeContext';
 import * as api from './api';
@@ -243,6 +243,7 @@ export function PrototypeOverlay() {
           }
           onClose={() => setDrawerOpen(false)}
           size="sm"
+          width={300}
         >
           <div className={styles.drawerContentWrapper}>
             {isDev && (
@@ -311,11 +312,15 @@ export function PrototypeOverlay() {
                         <div className={styles.sectionContent}>
                           <Stack direction="column" gap={1.5}>
                             {isDev && setupStatus?.configured ? (
-                              <ShareForm onShared={handleShared} />
+                              <PrototypeManager onShared={handleShared} />
                             ) : (
-                              <Text variant="bodySmall" color="secondary">
-                                {prototypeMetadata?.name || 'Loading...'}
-                              </Text>
+                              <Input
+                                value={prototypeMetadata?.name || 'Loading...'}
+                                readOnly
+                                disabled
+                                width={35}
+                                aria-label="Current prototype"
+                              />
                             )}
                           </Stack>
                         </div>

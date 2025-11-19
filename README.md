@@ -2,6 +2,34 @@
 
 A local prototyping setup to quickly build and share interactive prototypes. Develop locally and share live previews deployed to GitHub Pages with a single click.
 
+## ⚡ Quick Start (2 Minutes)
+
+**New here? Copy-paste these commands:**
+
+```bash
+# 1. Install Volta (automatic Node version management) - one time only
+curl https://get.volta.sh | bash
+# ⚠️ Restart your terminal after this step
+
+# 2. Clone and setup
+git clone https://github.com/<org>/<repo>.git
+cd <repo>
+npm install
+
+# 3. Start developing
+npm start
+# Opens at http://localhost:5200
+```
+
+**First time?** The app will guide you through creating a GitHub token (takes 30 seconds).
+
+**Having issues?** Run `npm run doctor` to diagnose problems.
+
+---
+
+<details>
+<summary>📚 <strong>Full Documentation</strong> (click to expand)</summary>
+
 ## Features
 
 - **Quick Setup**: One-time GitHub token configuration
@@ -11,9 +39,12 @@ A local prototyping setup to quickly build and share interactive prototypes. Dev
 
 ## Prerequisites
 
-- Node.js 20+ and npm
-- Git installed locally
-- GitHub account with repository access
+- **Node.js 20+** and npm
+  - **Recommended**: Use [Volta](https://volta.sh/) for automatic Node version management
+    - Install: `curl https://get.volta.sh | bash`
+    - Volta automatically uses the correct Node/npm versions from `package.json`
+- **Git** installed locally
+- **GitHub account** with repository access
 
 ## Quick Start
 
@@ -184,6 +215,11 @@ For this to work, ensure:
 - Check Actions tab for workflow run logs
 - Ensure GitHub Pages is configured to use `gh-pages` branch
 
+**Need help?**
+- Run `npm run doctor` for a comprehensive health check
+
 ## License
 
 Private - Internal Use Only
+
+</details>

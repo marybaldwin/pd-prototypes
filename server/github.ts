@@ -276,4 +276,20 @@ https://${this.config.owner}.github.io/${this.config.repo}/${username}/${prototy
       console.error('Error adding label:', error);
     }
   }
+
+  /**
+   * Close a PR
+   */
+  async closePR(prNumber: number): Promise<void> {
+    try {
+      await this.octokit.rest.pulls.update({
+        owner: this.config.owner,
+        repo: this.config.repo,
+        pull_number: prNumber,
+        state: 'closed'
+      });
+    } catch (error: any) {
+      throw new Error(`Failed to close PR: ${error.message}`);
+    }
+  }
 }

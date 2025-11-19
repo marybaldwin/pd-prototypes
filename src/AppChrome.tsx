@@ -35,6 +35,8 @@ const getStyles = (theme: GrafanaTheme2, showToolbar: boolean) => ({
     display: 'flex',
     flex: 1,
     marginTop: showToolbar ? HEADER_HEIGHT + TOOLBAR_HEIGHT : HEADER_HEIGHT,
+    width: '100%',
+    height: '100%',
   }),
   sidebar: css({
     position: 'fixed',
