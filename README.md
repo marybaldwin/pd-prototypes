@@ -39,7 +39,7 @@ npm start
 
 ## Prerequisites
 
-- **Node.js 20+** and npm
+- **Node.js 24+** and npm
   - **Recommended**: Use [Volta](https://volta.sh/) for automatic Node version management
     - Install: `curl https://get.volta.sh | bash`
     - Volta automatically uses the correct Node/npm versions from `package.json`
@@ -126,10 +126,60 @@ server/               # 🔒 Infrastructure - Backend API
 
 ## Scripts
 
-- `npm run dev` - Start both Vite and server in watch mode
+### Development
+- `npm start` / `npm run dev` - Start both Vite and server in watch mode
 - `npm run build` - Build production bundle
 - `npm run preview` - Preview production build locally
+
+### Code Quality
+- `npm run ci` - Run all checks (lint, typecheck, test) - **run before pushing**
+- `npm run lint` - Check code with Biome
+- `npm run lint:fix` - Auto-fix linting issues
+- `npm run format:fix` - Auto-format code
+- `npm run typecheck` - Type-check frontend and backend
+- `npm test` - Run tests in watch mode
+- `npm run test:coverage` - Run tests with coverage report
+
+### Utilities
+- `npm run doctor` - Diagnose setup and configuration issues
 - `npm run sync-icons` - Sync Grafana icons and copy custom icons (runs automatically on install)
+
+## Development Workflow
+
+### Testing
+
+This project uses **Vitest** for testing with separate environments for frontend and backend:
+
+- **Backend tests** (Node.js environment): `server/**/*.test.ts`
+- **Frontend tests** (jsdom environment): `src/**/*.test.{ts,tsx}`
+
+```bash
+npm test              # Watch mode (auto-runs on file changes)
+npm test -- --run     # Run once
+npm run test:server   # Backend tests only
+npm run test:frontend # Frontend tests only
+npm run test:coverage # Generate coverage report
+```
+
+### Code Quality Automation
+
+**Pre-push Hook**: On non-prototype branches, Biome automatically formats and lints your code before pushing. If issues are found, they're auto-fixed and the push is blocked to let you review the changes.
+
+**Prototype branches** (branches with `__` in the name) skip the hook for fast iteration.
+
+**CI Pipeline**: Every PR runs:
+- ✅ Lint check (Biome)
+- ✅ Type check (TypeScript)
+- ✅ Test suite (Vitest)
+
+All checks must pass before merging.
+
+### Manual Quality Checks
+
+Before pushing to non-prototype branches:
+```bash
+npm run ci  # Runs lint, typecheck, and tests
+```
 
 ## Icon Management
 
