@@ -3,7 +3,12 @@
 	"private": true,
 	"version": "1.0.0",
 	"description": "Local prototyping tool for building and sharing interactive Grafana UI prototypes with one-click GitHub Pages deployment",
-	"keywords": ["grafana", "prototyping", "development", "design-system"],
+	"keywords": [
+		"grafana",
+		"prototyping",
+		"development",
+		"design-system"
+	],
 	"type": "module",
 	"scripts": {
 		"start": "npm run dev",
