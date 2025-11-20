@@ -39,18 +39,18 @@ server/            # 🔒 Infrastructure - backend API
 
 This project includes preloaded configuration for AI coding assistants:
 
-- **Prompts** (`prompts/`) - Project-specific coding guidelines and best practices
+- **Prompts** (`prompts/`) - Project-specific coding guidelines and best practices (read by both `CLAUDE.md` and `AGENTS.md`)
 - **Claude/Cursor** - Configured with MCP (Model Context Protocol) servers
-  - `.claude/settings.json` - Claude Desktop configuration
+  - `.claude/settings.json` - Claude Code configuration
   - `.cursor/mcp.json` - Cursor IDE configuration
   - `.mcp.json` - Shared MCP server definitions
 
-**MCP Servers** provide AI agents with real-time access to Grafana UI components, documentation, and design tokens. No additional setup required—works automatically if you use Claude Desktop or Cursor.
+**MCP Servers** (when set up) provide AI agents with real-time access to Figma resources, Grafana UI components, documentation, and design tokens. No additional setup required—should work automatically if you use Claude Code or Cursor.
 
 ---
 
 <details>
-<summary>Developing (click to expand)</summary>
+<summary>Developing (project infrastructure)</summary>
 
 ## Core Commands
 
@@ -72,8 +72,8 @@ On non-prototype branches (branches without `__`), code is automatically formatt
 
 ### Manual Checks
 ```bash
-npm run lint          # Check for issues
-npm run lint:fix      # Auto-fix linting issues
+npm run lint          # Check for issues (formatting, linting, import sorting)
+npm run lint:fix      # Auto-fix issues
 npm run format:fix    # Auto-format code
 npm run typecheck     # Type-check TypeScript
 ```
