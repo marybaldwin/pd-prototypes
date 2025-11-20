@@ -1,320 +1,332 @@
-import { SimpleGit } from 'simple-git';
+import type { SimpleGit } from 'simple-git';
 import { GitOperations } from './git';
-import { GitHubOperations, PRInfo } from './github';
+import type { GitHubOperations } from './github';
 
 export enum PrototypeStatus {
-  Local = 'local',
-  Deployed = 'deployed',
-  OutOfSync = 'out-of-sync'
+	Local = 'local',
+	Deployed = 'deployed',
+	OutOfSync = 'out-of-sync',
 }
 
 export enum PRStatus {
-  Open = 'open',
-  Closed = 'closed'
+	Open = 'open',
+	Closed = 'closed',
 }
 
 export interface PrototypeInfo {
-  // Identity
-  name: string;
-  branchName: string;
-  username: string;
-  
-  // Status
-  status: PrototypeStatus;
-  hasWipCommit: boolean;
-  isCurrent: boolean;
-  
-  // Timestamps
-  lastModified: string;
-  createdAt: string;
-  
-  // Deployment info (if deployed)
-  prInfo?: {
-    number: number;
-    url: string;
-    previewUrl: string;
-    status: PRStatus;
-  };
+	// Identity
+	name: string;
+	branchName: string;
+	username: string;
+
+	// Status
+	status: PrototypeStatus;
+	hasWipCommit: boolean;
+	isCurrent: boolean;
+
+	// Timestamps
+	lastModified: string;
+	createdAt: string;
+
+	// Deployment info (if deployed)
+	prInfo?: {
+		number: number;
+		url: string;
+		previewUrl: string;
+		status: PRStatus;
+	};
 }
 
 export interface CreatePrototypeOptions {
-  name: string;
-  fromBranch?: string;
-  saveCurrentWork?: boolean;
+	name: string;
+	fromBranch?: string;
+	saveCurrentWork?: boolean;
 }
 
 export interface RenamePrototypeOptions {
-  oldName: string;
-  newName: string;
+	oldName: string;
+	newName: string;
 }
 
 export interface DeletePrototypeOptions {
-  name: string;
-  deleteRemote?: boolean;
+	name: string;
+	deleteRemote?: boolean;
 }
 
 export class PrototypeOperations {
-  constructor(
-    private git: SimpleGit,
-    private gitOps: GitOperations,
-    private githubOps: GitHubOperations,
-    private username: string,
-    private repoOwner: string,
-    private repoName: string
-  ) {}
+	constructor(
+		private git: SimpleGit,
+		private gitOps: GitOperations,
+		private githubOps: GitHubOperations,
+		private username: string,
+		private repoOwner: string,
+		private repoName: string,
+	) {}
 
-  /**
-   * List all prototype branches for the current user
-   */
-  async listPrototypes(currentBranch?: string): Promise<PrototypeInfo[]> {
-    const branches = await this.git.branch();
-    const current = currentBranch || branches.current;
-    
-    // Filter branches matching username__* pattern and deduplicate
-    // (branches.all includes both local and remote versions)
-    const seenBranches = new Set<string>();
-    const prototypeBranches = branches.all
-      .map(b => b.replace('remotes/origin/', ''))
-      .filter(cleanBranch => {
-        if (!cleanBranch.includes('__')) return false;
-        if (seenBranches.has(cleanBranch)) return false;
-        // Only show prototypes for the current user
-        const username = cleanBranch.split('__')[0];
-        if (username !== this.username) return false;
-        seenBranches.add(cleanBranch);
-        return true;
-      });
+	/**
+	 * List all prototype branches for the current user
+	 */
+	async listPrototypes(currentBranch?: string): Promise<PrototypeInfo[]> {
+		const branches = await this.git.branch();
+		const current = currentBranch || branches.current;
 
-    const prototypes = await Promise.all(
-      prototypeBranches.map(async (cleanBranch) => {
-        const parts = cleanBranch.split('__');
-        
-        if (parts.length < 2) return null;
-        
-        const [username, ...nameParts] = parts;
-        const name = nameParts.join('__');
+		// Filter branches matching username__* pattern and deduplicate
+		// (branches.all includes both local and remote versions)
+		const seenBranches = new Set<string>();
+		const prototypeBranches = branches.all
+			.map((b) => b.replace('remotes/origin/', ''))
+			.filter((cleanBranch) => {
+				if (!cleanBranch.includes('__')) return false;
+				if (seenBranches.has(cleanBranch)) return false;
+				// Only show prototypes for the current user
+				const username = cleanBranch.split('__')[0];
+				if (username !== this.username) return false;
+				seenBranches.add(cleanBranch);
+				return true;
+			});
 
-        try {
-          // Get last commit info
-          const log = await this.git.log(['-1', cleanBranch]);
-          const lastCommit = log.latest;
-          
-          if (!lastCommit) return null;
-          
-          const dateStr = lastCommit.date;
-          const commitMsg = lastCommit.message;
-          const hasWip = commitMsg === '[WIP] Auto-save';
-          
-          // Check for PR
-          const prInfo = await this.githubOps.findPRForBranch(cleanBranch);
-          
-          // Format preview URL if PR exists
-          let prData;
-          if (prInfo) {
-            prData = {
-              number: prInfo.number,
-              url: prInfo.url,
-              previewUrl: `https://${this.repoOwner}.github.io/${this.repoName}/${username}/${name}/`,
-              status: prInfo.state === 'open' ? PRStatus.Open : PRStatus.Closed
-            };
-          }
+		const prototypes = await Promise.all(
+			prototypeBranches.map(async (cleanBranch) => {
+				const parts = cleanBranch.split('__');
 
-          return {
-            name,
-            branchName: cleanBranch,
-            username,
-            status: prInfo ? PrototypeStatus.Deployed : PrototypeStatus.Local,
-            hasWipCommit: hasWip,
-            isCurrent: cleanBranch === current,
-            lastModified: dateStr || new Date().toISOString(),
-            createdAt: dateStr || new Date().toISOString(),
-            prInfo: prData
-          } as PrototypeInfo;
-        } catch (error) {
-          console.error(`Error processing branch ${cleanBranch}:`, error);
-          return null;
-        }
-      })
-    );
+				if (parts.length < 2) return null;
 
-    // Filter out nulls and sort by last modified
-    return prototypes
-      .filter((p): p is PrototypeInfo => p !== null)
-      .sort((a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime());
-  }
+				const [username, ...nameParts] = parts;
+				const name = nameParts.join('__');
 
-  /**
-   * Create a new prototype branch
-   */
-  async createPrototype(options: CreatePrototypeOptions): Promise<{
-    success: boolean;
-    branchName: string;
-    hasWipCommit: boolean;
-  }> {
-    const { name, fromBranch = 'main', saveCurrentWork = false } = options;
-    
-    const branchName = GitOperations.createBranchName(this.username, name);
+				try {
+					// Get last commit info
+					const log = await this.git.log(['-1', cleanBranch]);
+					const lastCommit = log.latest;
 
-    // Check if branch already exists
-    const exists = await this.gitOps.branchExists(branchName);
-    if (exists) {
-      throw new Error('Prototype already exists');
-    }
+					if (!lastCommit) return null;
 
-    // Save current work if requested
-    let hasWip = false;
-    if (saveCurrentWork) {
-      const status = await this.git.status();
-      if (!status.isClean()) {
-        await this.gitOps.autoSaveWork();
-        hasWip = true;
-      }
-    }
+					const dateStr = lastCommit.date;
+					const commitMsg = lastCommit.message;
+					const hasWip = commitMsg === '[WIP] Auto-save';
 
-    // Checkout from specified branch
-    await this.git.checkout(fromBranch);
-    await this.git.pull('origin', fromBranch).catch(() => {
-      // Ignore pull errors (might not have remote)
-    });
+					// Check for PR
+					const prInfo = await this.githubOps.findPRForBranch(cleanBranch);
 
-    // Create new branch
-    await this.git.checkoutLocalBranch(branchName);
+					// Format preview URL if PR exists
+					let prData:
+						| {
+								number: number;
+								url: string;
+								previewUrl: string;
+								status: PRStatus;
+						  }
+						| undefined;
+					if (prInfo) {
+						prData = {
+							number: prInfo.number,
+							url: prInfo.url,
+							previewUrl: `https://${this.repoOwner}.github.io/${this.repoName}/${username}/${name}/`,
+							status: prInfo.state === 'open' ? PRStatus.Open : PRStatus.Closed,
+						};
+					}
 
-    return {
-      success: true,
-      branchName,
-      hasWipCommit: hasWip
-    };
-  }
+					return {
+						name,
+						branchName: cleanBranch,
+						username,
+						status: prInfo ? PrototypeStatus.Deployed : PrototypeStatus.Local,
+						hasWipCommit: hasWip,
+						isCurrent: cleanBranch === current,
+						lastModified: dateStr || new Date().toISOString(),
+						createdAt: dateStr || new Date().toISOString(),
+						prInfo: prData,
+					} as PrototypeInfo;
+				} catch (error) {
+					console.error(`Error processing branch ${cleanBranch}:`, error);
+					return null;
+				}
+			}),
+		);
 
-  /**
-   * Switch to a different prototype branch
-   */
-  async switchPrototype(targetBranch: string): Promise<{
-    success: boolean;
-    hasWipCommit: boolean;
-    autoSaved: boolean;
-  }> {
-    // Auto-save current work
-    const saveResult = await this.gitOps.autoSaveWork();
-    const autoSaved = saveResult.wasAmended || saveResult.commitHash !== null;
+		// Filter out nulls and sort by last modified
+		return prototypes
+			.filter((p): p is PrototypeInfo => p !== null)
+			.sort(
+				(a, b) =>
+					new Date(b.lastModified).getTime() -
+					new Date(a.lastModified).getTime(),
+			);
+	}
 
-    // Switch branch
-    await this.git.checkout(targetBranch);
+	/**
+	 * Create a new prototype branch
+	 */
+	async createPrototype(options: CreatePrototypeOptions): Promise<{
+		success: boolean;
+		branchName: string;
+		hasWipCommit: boolean;
+	}> {
+		const { name, fromBranch = 'main', saveCurrentWork = false } = options;
 
-    // Check if target has WIP
-    const log = await this.git.log(['-1', '--format=%s']);
-    const hasWip = log.latest?.message === '[WIP] Auto-save';
+		const branchName = GitOperations.createBranchName(this.username, name);
 
-    return {
-      success: true,
-      hasWipCommit: hasWip,
-      autoSaved
-    };
-  }
+		// Check if branch already exists
+		const exists = await this.gitOps.branchExists(branchName);
+		if (exists) {
+			throw new Error('Prototype already exists');
+		}
 
-  /**
-   * Rename a prototype
-   */
-  async renamePrototype(options: RenamePrototypeOptions): Promise<{
-    success: boolean;
-    newBranchName: string;
-    isDeployed: boolean;
-    warning?: string;
-  }> {
-    const { oldName, newName } = options;
+		// Save current work if requested
+		let hasWip = false;
+		if (saveCurrentWork) {
+			const status = await this.git.status();
+			if (!status.isClean()) {
+				await this.gitOps.autoSaveWork();
+				hasWip = true;
+			}
+		}
 
-    const oldBranch = GitOperations.createBranchName(this.username, oldName);
-    const newBranch = GitOperations.createBranchName(this.username, newName);
+		// Checkout from specified branch
+		await this.git.checkout(fromBranch);
+		await this.git.pull('origin', fromBranch).catch(() => {
+			// Ignore pull errors (might not have remote)
+		});
 
-    // Check if new name already exists
-    const exists = await this.gitOps.branchExists(newBranch);
-    if (exists) {
-      throw new Error('Target name already exists');
-    }
+		// Create new branch
+		await this.git.checkoutLocalBranch(branchName);
 
-    // Check if deployed
-    const prInfo = await this.githubOps.findPRForBranch(oldBranch);
+		return {
+			success: true,
+			branchName,
+			hasWipCommit: hasWip,
+		};
+	}
 
-    if (prInfo) {
-      // Deployed: create new branch from current
-      await this.git.checkout(oldBranch);
-      await this.git.checkoutLocalBranch(newBranch);
-      
-      return {
-        success: true,
-        newBranchName: newBranch,
-        isDeployed: true,
-        warning: 'Old branch and PR remain. Consider deleting if no longer needed.'
-      };
-    } else {
-      // Not deployed: simple rename
-      await this.git.branch(['-m', oldBranch, newBranch]);
-      
-      return {
-        success: true,
-        newBranchName: newBranch,
-        isDeployed: false
-      };
-    }
-  }
+	/**
+	 * Switch to a different prototype branch
+	 */
+	async switchPrototype(targetBranch: string): Promise<{
+		success: boolean;
+		hasWipCommit: boolean;
+		autoSaved: boolean;
+	}> {
+		// Auto-save current work
+		const saveResult = await this.gitOps.autoSaveWork();
+		const autoSaved = saveResult.wasAmended || saveResult.commitHash !== null;
 
-  /**
-   * Delete a prototype
-   */
-  async deletePrototype(options: DeletePrototypeOptions): Promise<{
-    success: boolean;
-    closedPR?: number;
-    switchedToBranch: string;
-  }> {
-    const { name, deleteRemote = false } = options;
+		// Switch branch
+		await this.git.checkout(targetBranch);
 
-    const branchName = GitOperations.createBranchName(this.username, name);
+		// Check if target has WIP
+		const log = await this.git.log(['-1', '--format=%s']);
+		const hasWip = log.latest?.message === '[WIP] Auto-save';
 
-    // Auto-save and switch to main
-    await this.gitOps.autoSaveWork();
-    await this.git.checkout('main');
+		return {
+			success: true,
+			hasWipCommit: hasWip,
+			autoSaved,
+		};
+	}
 
-    // Delete local branch
-    await this.git.branch(['-D', branchName]);
+	/**
+	 * Rename a prototype
+	 */
+	async renamePrototype(options: RenamePrototypeOptions): Promise<{
+		success: boolean;
+		newBranchName: string;
+		isDeployed: boolean;
+		warning?: string;
+	}> {
+		const { oldName, newName } = options;
 
-    // Optionally close PR
-    let closedPR;
-    if (deleteRemote) {
-      const prInfo = await this.githubOps.findPRForBranch(branchName);
-      if (prInfo) {
-        await this.githubOps.closePR(prInfo.number);
-        closedPR = prInfo.number;
-      }
-    }
+		const oldBranch = GitOperations.createBranchName(this.username, oldName);
+		const newBranch = GitOperations.createBranchName(this.username, newName);
 
-    return {
-      success: true,
-      closedPR,
-      switchedToBranch: 'main'
-    };
-  }
+		// Check if new name already exists
+		const exists = await this.gitOps.branchExists(newBranch);
+		if (exists) {
+			throw new Error('Target name already exists');
+		}
 
-  /**
-   * Convert WIP commit to a real commit
-   */
-  async convertWipCommit(message: string): Promise<{
-    success: boolean;
-    commitHash: string;
-  }> {
-    const log = await this.git.log(['-1', '--format=%s']);
-    const lastMsg = log.latest?.message;
+		// Check if deployed
+		const prInfo = await this.githubOps.findPRForBranch(oldBranch);
 
-    if (lastMsg !== '[WIP] Auto-save') {
-      throw new Error('No WIP commit to convert');
-    }
+		if (prInfo) {
+			// Deployed: create new branch from current
+			await this.git.checkout(oldBranch);
+			await this.git.checkoutLocalBranch(newBranch);
 
-    await this.git.commit(['--amend', '-m', message]);
-    const hash = await this.git.revparse('HEAD');
+			return {
+				success: true,
+				newBranchName: newBranch,
+				isDeployed: true,
+				warning:
+					'Old branch and PR remain. Consider deleting if no longer needed.',
+			};
+		} else {
+			// Not deployed: simple rename
+			await this.git.branch(['-m', oldBranch, newBranch]);
 
-    return {
-      success: true,
-      commitHash: hash
-    };
-  }
+			return {
+				success: true,
+				newBranchName: newBranch,
+				isDeployed: false,
+			};
+		}
+	}
+
+	/**
+	 * Delete a prototype
+	 */
+	async deletePrototype(options: DeletePrototypeOptions): Promise<{
+		success: boolean;
+		closedPR?: number;
+		switchedToBranch: string;
+	}> {
+		const { name, deleteRemote = false } = options;
+
+		const branchName = GitOperations.createBranchName(this.username, name);
+
+		// Auto-save and switch to main
+		await this.gitOps.autoSaveWork();
+		await this.git.checkout('main');
+
+		// Delete local branch
+		await this.git.branch(['-D', branchName]);
+
+		// Optionally close PR
+		let closedPR: number | undefined;
+		if (deleteRemote) {
+			const prInfo = await this.githubOps.findPRForBranch(branchName);
+			if (prInfo) {
+				await this.githubOps.closePR(prInfo.number);
+				closedPR = prInfo.number;
+			}
+		}
+
+		return {
+			success: true,
+			closedPR,
+			switchedToBranch: 'main',
+		};
+	}
+
+	/**
+	 * Convert WIP commit to a real commit
+	 */
+	async convertWipCommit(message: string): Promise<{
+		success: boolean;
+		commitHash: string;
+	}> {
+		const log = await this.git.log(['-1', '--format=%s']);
+		const lastMsg = log.latest?.message;
+
+		if (lastMsg !== '[WIP] Auto-save') {
+			throw new Error('No WIP commit to convert');
+		}
+
+		await this.git.commit(['--amend', '-m', message]);
+		const hash = await this.git.revparse('HEAD');
+
+		return {
+			success: true,
+			commitHash: hash,
+		};
+	}
 }

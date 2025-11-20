@@ -1,0 +1,25 @@
+#!/bin/sh
+
+# Get current branch
+BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
+
+# Skip formatting checks on prototype branches
+if [[ "$BRANCH" == *"__"* ]]; then
+  echo "⏭️  Skipping Biome checks (prototype branch: $BRANCH)"
+  exit 0
+fi
+
+# Format and lint before pushing to main/feature branches
+echo "🔍 Running Biome checks before push..."
+
+if ! npx biome check --write .; then
+  echo ""
+  echo "❌ Biome found issues. Files have been auto-formatted."
+  echo "   Please review changes and commit them before pushing."
+  echo ""
+  echo "   Run: git add -u && git commit --amend --no-edit"
+  echo ""
+  exit 1
+fi
+
+echo "✅ Pre-push checks passed"

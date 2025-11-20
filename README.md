@@ -12,8 +12,8 @@ curl https://get.volta.sh | bash
 # ⚠️ Restart your terminal after this step
 
 # 2. Clone and setup
-git clone https://github.com/<org>/<repo>.git
-cd <repo>
+git clone https://github.com/grafana/pd-prototypes.git
+cd pd-prototypes
 npm install
 
 # 3. Start developing
@@ -25,201 +25,78 @@ npm start
 
 **Having issues?** Run `npm run doctor` to diagnose problems.
 
+## Project Structure
+
+**Tip**: Edit files in `src/prototype/` for your prototypes. The rest is infrastructure.
+
+```
+src/prototype/     # ✏️ Your code goes here - safe to edit
+src/overlay/       # 🔒 Infrastructure - sharing controls
+server/            # 🔒 Infrastructure - backend API
+```
+
+## AI Agent Setup
+
+This project includes preloaded configuration for AI coding assistants:
+
+- **Prompts** (`prompts/`) - Project-specific coding guidelines and best practices (read by both `CLAUDE.md` and `AGENTS.md`)
+- **Claude/Cursor** - Configured with MCP (Model Context Protocol) servers
+  - `.claude/settings.json` - Claude Code configuration
+  - `.cursor/mcp.json` - Cursor IDE configuration
+  - `.mcp.json` - Shared MCP server definitions
+
+**MCP Servers** (when set up) provide AI agents with real-time access to Figma resources, Grafana UI components, documentation, and design tokens. No additional setup required—should work automatically if you use Claude Code or Cursor.
+
 ---
 
 <details>
-<summary>📚 <strong>Full Documentation</strong> (click to expand)</summary>
+<summary>Developing (project infrastructure)</summary>
 
-## Features
+## Core Commands
 
-- **Quick Setup**: One-time GitHub token configuration
-- **Instant Sharing**: Create PR and deploy preview with one button
-- **Isolated Deploys**: Each prototype gets its own URL path
-- **Dev-Only Overlay**: Share controls only appear in development mode
-
-## Prerequisites
-
-- **Node.js 20+** and npm
-  - **Recommended**: Use [Volta](https://volta.sh/) for automatic Node version management
-    - Install: `curl https://get.volta.sh | bash`
-    - Volta automatically uses the correct Node/npm versions from `package.json`
-- **Git** installed locally
-- **GitHub account** with repository access
-
-## Quick Start
-
-1. **Clone and Install**
-   ```bash
-   git clone https://github.com/<org>/<repo>.git
-   cd <repo>
-   npm install
-   ```
-
-2. **Start Development**
-   ```bash
-   npm run dev
-   ```
-   This starts both the Vite dev server (default localhost:5200) and the local backend (localhost:3200).
-
-3. **Setup GitHub Token** (First Time Only)
-   - The overlay will prompt you to create a GitHub Personal Access Token
-   - Click "Create token" (opens pre-filled form with `repo` scope)
-   - Copy the generated token and paste it in the overlay
-   - Click "Save" to validate and store it
-
-4. **Build Your Prototype**
-   - Edit files in `src/prototype/` to create your prototype
-   - All your prototype code lives in the safe-to-edit sandbox
-   - Changes auto-reload in the browser
-
-5. **Share Your Prototype**
-   - Enter a prototype name (e.g., `onboarding-flow`)
-   - Click "Share prototype"
-   - The overlay shows your PR link and preview URL
-   - Preview URL: `https://<org>.github.io/<repo>/<username>/<prototype-name>/`
-
-## How It Works
-
-1. **Sharing** creates a branch named `{username}__{prototype-name}`
-2. **GitHub Actions** automatically builds and deploys to `gh-pages`
-3. **Each prototype** gets deployed to `/{username}/{prototype-name}/`
-4. **User index page** is automatically generated at `/{username}/` listing all your prototypes
-5. **Updates** to the same prototype name update the existing PR and deployment
-
-### User Index Pages
-
-Each user automatically gets an index page listing all their prototypes:
-
-- **Your index URL**: `https://<org>.github.io/<repo>/<username>/`
-- **Automatically updated** whenever you deploy a new prototype
-- **Lightweight design** with direct links to each prototype
-- **Example**: If `alice` creates prototypes `onboarding-flow` and `dashboard-redesign`, visiting `https://<org>.github.io/<repo>/alice/` shows both prototypes with clickable links
-
-## Project Structure
-
-```
-src/
-├── prototype/        # ✏️  Safe-to-edit sandbox - Your prototype code goes here
-│   ├── Prototype.tsx # Main prototype entry point - EDIT THIS!
-│   ├── README.md     # Sandbox documentation
-│   └── ...           # All your custom components
-│
-├── overlay/          # 🔒 Infrastructure - Sharing overlay
-│   ├── PrototypeOverlay.tsx
-│   ├── SetupWizard.tsx
-│   ├── ShareForm.tsx
-│   ├── dev-only.tsx  # Dev mode detection
-│   └── api.ts
-│
-├── App.tsx           # 🔒 Infrastructure - Wrapper component
-├── main.tsx          # 🔒 Infrastructure - App initialization
-└── styles.css        # Global styles
-
-server/               # 🔒 Infrastructure - Backend API
-├── index.ts          # Express server with API endpoints
-├── git.ts            # Git operations (branch, commit, push)
-└── github.ts         # GitHub API (PR creation, validation)
+```bash
+npm start             # Start dev server (Vite + backend)
+npm run ci            # Run all checks (lint + typecheck + test)
+npm run doctor        # Diagnose setup issues
 ```
 
-**✏️  Safe to Edit** - Make all your changes here  
-**🔒 Infrastructure** - Only edit if modifying the prototyping system itself
+## Code Quality
 
-## Scripts
+### Automatic (Pre-push Hook)
+On non-prototype branches (branches without `__`), code is automatically formatted and linted before pushing:
+- ✅ Biome formats and checks your code
+- ⚠️ If issues are found, they're auto-fixed and push is blocked
+- 📝 Review the changes, then commit and push again
 
-- `npm run dev` - Start both Vite and server in watch mode
-- `npm run build` - Build production bundle
-- `npm run preview` - Preview production build locally
-- `npm run sync-icons` - Sync Grafana icons and copy custom icons (runs automatically on install)
+**Prototype branches skip this** for fast iteration.
 
-## Icon Management
+### Manual Checks
+```bash
+npm run lint          # Check for issues (formatting, linting, import sorting)
+npm run lint:fix      # Auto-fix issues
+npm run format:fix    # Auto-format code
+npm run typecheck     # Type-check TypeScript
+```
 
-Grafana icons are **downloaded automatically** during `npm install` and are **not committed to git**. This approach:
+## Testing
 
-- **Reduces repository size** by treating icons as dependencies (like `node_modules`)
-- **Always fetches the latest icons** from the official Grafana repository
-- **Speeds up branching and cloning** since icons aren't duplicated across prototype branches
+```bash
+npm test              # Watch mode (re-runs on changes)
+npm test -- --run     # Run once
+npm run test:coverage # Generate coverage report
+```
 
-### Local Development
+Tests use **Vitest** with:
+- **Backend tests** (`server/**/*.test.ts`) - Node.js environment
+- **Frontend tests** (`src/**/*.test.{ts,tsx}`) - jsdom environment
 
-Icons are stored in `public/build/img/icons/` (served at `/build/img/icons/`) and are automatically synced:
-- During `npm install` (via postinstall hook)
-- On-demand via `npm run sync-icons`
+## CI Pipeline
 
-### Production Deployment
+Every PR automatically runs:
+1. ✅ **Lint** - Biome checks
+2. ✅ **Typecheck** - TypeScript validation  
+3. ✅ **Test** - Full test suite
 
-Icons are **shared across all prototypes** to reduce duplication:
-
-- **Shared assets workflow** deploys icons once to `/build/img/icons/` at the root of GitHub Pages
-- **Prototype builds** reference the shared icons via absolute paths
-- **Benefit**: ~1,462 icons (~5-10MB) deployed once instead of per-prototype
-
-The shared assets workflow (`deploy-shared-assets.yml`) runs:
-- Automatically on pushes to `main` branch
-- Manually via "Actions" → "Deploy Shared Assets" → "Run workflow"
-
-**First-time setup**: Run the shared assets workflow once before deploying prototypes.
-
-### Prototype-Specific Custom Icons
-
-Add your own custom icons that are specific to YOUR prototype:
-
-1. Place SVG files in `public/custom-icons/`
-2. For local dev: Run `npm run sync-icons` to make them available
-3. Use them in components: `<Icon name="my-custom-icon" />`
-
-**How it works:**
-- **Grafana's ~1,462 icons** → Shared at root (all prototypes use these)
-- **Your custom icons** → Bundled only with your prototype
-
-Custom icons are:
-- Committed to git (safe in your prototype branch)
-- Automatically bundled in your prototype's deployment
-- Won't conflict with other prototypes' custom icons
-- Grafana's shared icons are still available to your prototype
-
-See `public/custom-icons/README.md` for details.
-
-## Branch Naming Convention
-
-All prototype branches follow the pattern: `{github-username}__{prototype-name}`
-
-Example: `alice__onboarding-flow`
-
-## Security Notes
-
-- GitHub tokens are stored in `.env.local` (gitignored)
-- Tokens require `repo` scope for creating branches and PRs
-- Never commit `.env.local` to version control
-- Tokens expire after 90 days by default
-
-## Repository Configuration
-
-For this to work, ensure:
-1. GitHub Pages is enabled from the `gh-pages` branch
-2. GitHub Actions have "Read and write permissions" in Settings → Actions
-3. The `gh-pages` branch is protected (Actions-only pushes)
-
-## Troubleshooting
-
-**Overlay not showing?**
-- Make sure you're running `npm run dev` (not `npm run build`)
-- The overlay only appears in development mode
-
-**Share button not working?**
-- Check that your GitHub token is valid and has `repo` scope
-- Ensure the backend server is running (defaults to localhost:3200)
-- Check browser console for errors
-
-**Deploy not working?**
-- Verify GitHub Actions are enabled in repository settings
-- Check Actions tab for workflow run logs
-- Ensure GitHub Pages is configured to use `gh-pages` branch
-
-**Need help?**
-- Run `npm run doctor` for a comprehensive health check
-
-## License
-
-Private - Internal Use Only
+All must pass before merging. Run `npm run ci` locally to verify before pushing.
 
 </details>

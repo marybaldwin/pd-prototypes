@@ -1,9 +1,6 @@
 {
-  "enableAllProjectMcpServers": true,
-  "permissions": {
-    "allow": [
-      "mcp__figma",
-      "mcp__grafana-ui"
-    ]
-  }
+	"enableAllProjectMcpServers": true,
+	"permissions": {
+		"allow": ["mcp__figma", "mcp__grafana-ui"]
+	}
 }
