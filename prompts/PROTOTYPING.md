@@ -4,7 +4,7 @@ Rules for generating prototypes.
 
 ### 🚨 CRITICAL: when prototyping, only make code changes in allowed areas
 
-Prototype branches look like "{username}__{prototype-name}". If you are not on a prototype branch, you can safely ignore these instructions. Otherwise, you MUST follow these rules:
+Prototype branches look like "p/{username}/{prototype-name}". If you are not on a prototype branch, you can safely ignore these instructions. Otherwise, you MUST follow these rules:
 
 Before writing ANY code, if you are on a prototype branch like , DO NOT ever add code to areas unrelated to prototyping
 - ✅ ALLOWED: src/prototype/ public/custom-icons/ package.json package-lock.json

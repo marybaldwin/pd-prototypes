@@ -63,7 +63,7 @@ npm run doctor        # Diagnose setup issues
 ## Code Quality
 
 ### Automatic (Pre-push Hook)
-On non-prototype branches (branches without `__`), code is automatically formatted and linted before pushing:
+On non-prototype branches (branches not starting with `p/`), code is automatically formatted and linted before pushing:
 - ✅ Biome formats and checks your code
 - ⚠️ If issues are found, they're auto-fixed and push is blocked
 - 📝 Review the changes, then commit and push again

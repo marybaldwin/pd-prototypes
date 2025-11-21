@@ -3,7 +3,7 @@ name: Validate Branch Ownership
 on:
   push:
     branches:
-      - '**__*'
+      - 'p/**'
 
 permissions:
   contents: write
@@ -23,7 +23,14 @@ jobs:
         run: |
           BRANCH="$GITHUB_REF_NAME"
           PUSHER="$GITHUB_ACTOR"
-          BRANCH_USER="${BRANCH%%__*}"
+          
+          # Extract username from p/{username}/{prototype}
+          if [[ "$BRANCH" =~ ^p/([^/]+)/ ]]; then
+            BRANCH_USER="${BASH_REMATCH[1]}"
+          else
+            echo "❌ Not a valid prototype branch"
+            exit 1
+          fi
           
           echo "Branch: $BRANCH"
           echo "Pusher: $PUSHER"
@@ -96,7 +103,7 @@ jobs:
             "**To allow collaboration:**" \
             "@${BRANCH_USER} can comment: \`/allow-collaborator @${GITHUB_ACTOR}\`" \
             "**@${GITHUB_ACTOR} - To contribute:**" \
-            "1. Create your own branch: \`${GITHUB_ACTOR}__your-prototype\`" \
+            "1. Create your own branch: \`p/${GITHUB_ACTOR}/your-prototype\`" \
             "2. Cherry-pick your changes there" \
             | jq -Rs '{body: .}' | gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/comments --input -
         env:

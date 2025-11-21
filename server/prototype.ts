@@ -70,29 +70,34 @@ export class PrototypeOperations {
 		const branches = await this.git.branch();
 		const current = currentBranch || branches.current;
 
-		// Filter branches matching username__* pattern and deduplicate
+		// Filter branches matching p/{username}/* pattern and deduplicate
 		// (branches.all includes both local and remote versions)
 		const seenBranches = new Set<string>();
 		const prototypeBranches = branches.all
 			.map((b) => b.replace('remotes/origin/', ''))
 			.filter((cleanBranch) => {
-				if (!cleanBranch.includes('__')) return false;
+				if (!cleanBranch.startsWith('p/')) return false;
 				if (seenBranches.has(cleanBranch)) return false;
+
+				// Parse p/{username}/{prototype-name}
+				const match = cleanBranch.match(/^p\/([^/]+)\/(.+)$/);
+				if (!match) return false;
+
 				// Only show prototypes for the current user
-				const username = cleanBranch.split('__')[0];
+				const username = match[1];
 				if (username !== this.username) return false;
+
 				seenBranches.add(cleanBranch);
 				return true;
 			});
 
 		const prototypes = await Promise.all(
 			prototypeBranches.map(async (cleanBranch) => {
-				const parts = cleanBranch.split('__');
+				// Parse p/{username}/{prototype-name}
+				const match = cleanBranch.match(/^p\/([^/]+)\/(.+)$/);
+				if (!match) return null;
 
-				if (parts.length < 2) return null;
-
-				const [username, ...nameParts] = parts;
-				const name = nameParts.join('__');
+				const [_, username, name] = match;
 
 				try {
 					// Get last commit info

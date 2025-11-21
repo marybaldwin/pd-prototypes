@@ -22,7 +22,7 @@ jobs:
       - name: Check if prototype branch
         id: check_branch
         run: |
-          if [[ "$HEAD_REF" == *"__"* ]]; then
+          if [[ "$HEAD_REF" =~ ^p/ ]]; then
             echo "is_prototype=true" >> $GITHUB_OUTPUT
           else
             echo "is_prototype=false" >> $GITHUB_OUTPUT
@@ -79,7 +79,7 @@ jobs:
         if: steps.check_branch.outputs.is_prototype == 'true'
         id: extract
         run: |
-          if [[ "$HEAD_REF" =~ ^(.+)__(.+)$ ]]; then
+          if [[ "$HEAD_REF" =~ ^p/([^/]+)/(.+)$ ]]; then
             USERNAME="${BASH_REMATCH[1]}"
             PROTOTYPE="${BASH_REMATCH[2]}"
             echo "username=$USERNAME" >> $GITHUB_OUTPUT
@@ -88,6 +88,7 @@ jobs:
             echo "✓ Extracted: $USERNAME / $PROTOTYPE"
           else
             echo "❌ Invalid branch name format"
+            echo "Expected: p/{username}/{prototype-name}"
             exit 1
           fi
 
@@ -104,7 +105,7 @@ jobs:
           
           if [[ "$BRANCH_USER" != "$PR_AUTHOR" ]]; then
             echo "❌ SECURITY: Branch username ($BRANCH_USER) doesn't match PR author ($PR_AUTHOR)"
-            echo "Branch name must start with your GitHub username: ${PR_AUTHOR}__prototype-name"
+            echo "Branch name must be: p/${PR_AUTHOR}/prototype-name"
             exit 1
           fi
           

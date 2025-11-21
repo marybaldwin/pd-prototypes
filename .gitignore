@@ -36,6 +36,9 @@ Thumbs.db
 # TypeScript build output (server)
 build-server/
 
+# TypeScript incremental build cache
+*.tsbuildinfo
+
 # Husky and other tooling caches
 .husky/_/
 public/fonts/

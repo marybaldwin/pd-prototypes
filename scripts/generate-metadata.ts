@@ -34,13 +34,13 @@ const getPrototypeInfo = (): { name: string; username?: string } => {
 			return { name: 'template' };
 		}
 
-		// Check for prototype branch pattern: {username}__{prototype-name}
-		// e.g. "ma__my-prototype" -> name: "my-prototype", username: "ma"
-		if (branch.includes('__')) {
-			const parts = branch.split('__');
+		// Check for prototype branch pattern: p/{username}/{prototype-name}
+		// e.g. "p/ma/my-prototype" -> name: "my-prototype", username: "ma"
+		const match = branch.match(/^p\/([^/]+)\/(.+)$/);
+		if (match) {
 			return {
-				name: parts.slice(1).join('__'), // Everything after the first __
-				username: parts[0], // First part is username
+				name: match[2], // prototype name
+				username: match[1], // username
 			};
 		}
 

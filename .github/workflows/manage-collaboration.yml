@@ -47,8 +47,8 @@ jobs:
           BRANCH=$(gh api repos/"$GITHUB_REPOSITORY"/pulls/"$PR_NUMBER" --jq '.head.ref')
           echo "BRANCH=$BRANCH" >> $GITHUB_ENV
           
-          # Extract branch owner
-          if [[ "$BRANCH" =~ ^(.+)__(.+)$ ]]; then
+          # Extract branch owner from p/{username}/{prototype}
+          if [[ "$BRANCH" =~ ^p/([^/]+)/ ]]; then
             BRANCH_USER="${BASH_REMATCH[1]}"
             echo "BRANCH_USER=$BRANCH_USER" >> $GITHUB_ENV
           else

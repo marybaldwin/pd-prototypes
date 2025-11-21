@@ -34,7 +34,7 @@ export class GitOperations {
 	 * Create branch name from username and prototype name
 	 */
 	static createBranchName(username: string, prototypeName: string): string {
-		return `${username}__${prototypeName}`;
+		return `p/${username}/${prototypeName}`;
 	}
 
 	/**

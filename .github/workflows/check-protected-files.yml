@@ -17,7 +17,7 @@ jobs:
       - name: Check if prototype branch
         id: check_branch
         run: |
-          if [[ "$HEAD_REF" == *"__"* ]]; then
+          if [[ "$HEAD_REF" =~ ^p/ ]]; then
             echo "is_prototype=true" >> $GITHUB_OUTPUT
           else
             echo "is_prototype=false" >> $GITHUB_OUTPUT
