@@ -1,8 +1,8 @@
 # Get current branch
 BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
 
-# If on a prototype branch (pattern: {username}__{prototype-name}), only allow changes to specific paths
-if [[ "$BRANCH" == *"__"* ]]; then
+# If on a prototype branch (pattern: p/{username}/{prototype-name}), only allow changes to specific paths
+if [[ "$BRANCH" =~ ^p/ ]]; then
   # Get staged files
   STAGED_FILES=$(git diff --cached --name-only)
   

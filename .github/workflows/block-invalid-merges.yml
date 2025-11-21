@@ -20,7 +20,7 @@ jobs:
           echo "Head branch: $HEAD_REF"
           
           # Rule 1: Prototype branches cannot merge to main
-          if [[ "$BASE_REF" == "main" ]] && [[ "$HEAD_REF" == *"__"* ]]; then
+          if [[ "$BASE_REF" == "main" ]] && [[ "$HEAD_REF" =~ ^p/ ]]; then
             echo "❌ ERROR: Prototype branches cannot be merged to main"
             echo "Prototype branches are for preview deployments only."
             exit 1
@@ -44,7 +44,7 @@ jobs:
 
       - name: Add label to prototype PRs
         run: |
-          if [[ "$HEAD_REF" == *"__"* ]]; then
+          if [[ "$HEAD_REF" =~ ^p/ ]]; then
             echo "Detected prototype branch: $HEAD_REF"
           PR_NUMBER=$(jq -r .pull_request.number "$GITHUB_EVENT_PATH")
 
