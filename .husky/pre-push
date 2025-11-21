@@ -4,7 +4,7 @@
 BRANCH=$(git symbolic-ref --short HEAD 2>/dev/null)
 
 # Skip formatting checks on prototype branches
-if [[ "$BRANCH" == *"__"* ]]; then
+if [[ "$BRANCH" =~ ^p/ ]]; then
   echo "⏭️  Skipping Biome checks (prototype branch: $BRANCH)"
   exit 0
 fi
