@@ -161,18 +161,12 @@ interface PrototypeMetadata {
 export function PrototypeOverlay() {
 	const styles = useStyles2(getStyles);
 	const { themeId, setThemeId } = useAppTheme();
-	const { showAppChrome, setShowAppChrome, showAppToolbar, setShowAppToolbar } =
-		useAppChrome();
-	const [sharedResult, setSharedResult] = useState<api.ShareResult | null>(
-		null,
-	);
+	const { showAppChrome, setShowAppChrome, showAppToolbar, setShowAppToolbar } = useAppChrome();
+	const [sharedResult, setSharedResult] = useState<api.ShareResult | null>(null);
 	const [activeTab, setActiveTab] = useState('overview');
 	const [drawerOpen, setDrawerOpen] = useState(true);
-	const [expandedServers, setExpandedServers] = useState<Set<string>>(
-		new Set(),
-	);
-	const [prototypeMetadata, setPrototypeMetadata] =
-		useState<PrototypeMetadata | null>(null);
+	const [expandedServers, setExpandedServers] = useState<Set<string>>(new Set());
+	const [prototypeMetadata, setPrototypeMetadata] = useState<PrototypeMetadata | null>(null);
 
 	// In production, don't attempt API calls to local server
 	const isDev = import.meta.env.DEV;
@@ -186,9 +180,7 @@ export function PrototypeOverlay() {
 			.then((data) => setPrototypeMetadata(data))
 			.catch(() => {
 				// Fallback: extract from URL
-				const pathName =
-					window.location.pathname.split('/').filter(Boolean).pop() ||
-					'template';
+				const pathName = window.location.pathname.split('/').filter(Boolean).pop() || 'template';
 				setPrototypeMetadata({
 					name: pathName,
 					buildTime: new Date().toISOString(),
@@ -289,9 +281,7 @@ export function PrototypeOverlay() {
 									label="MCP Servers"
 									active={activeTab === 'mcp'}
 									onChangeTab={() => setActiveTab('mcp')}
-									counter={
-										mcpStatus?.servers.filter((s) => s.agents.length > 0).length
-									}
+									counter={mcpStatus?.servers.filter((s) => s.agents.length > 0).length}
 								/>
 							</TabsBar>
 						)}
@@ -299,271 +289,251 @@ export function PrototypeOverlay() {
 						<TabContent className={styles.tabContent}>
 							{isDev &&
 								activeTab === 'mcp' &&
-								(isLoadingMCP ? (
-									<div className={styles.loadingContainer}>
-										<Stack gap={1} alignItems="center" justifyContent="center">
-											<Spinner size="sm" />
-											<Text color="secondary">Loading MCP servers...</Text>
+								(() => {
+									if (isLoadingMCP) {
+										return (
+											<div className={styles.loadingContainer}>
+												<Stack gap={1} alignItems="center" justifyContent="center">
+													<Spinner size="sm" />
+													<Text color="secondary">Loading MCP servers...</Text>
+												</Stack>
+											</div>
+										);
+									}
+
+									if (!mcpStatus || mcpStatus.servers.length === 0) {
+										return (
+											<Stack direction="column" gap={1}>
+												<Text color="secondary">No MCP servers configured.</Text>
+											</Stack>
+										);
+									}
+
+									return (
+										<Stack direction="column" gap={2}>
+											<Stack direction="column" gap={0.5}>
+												{mcpStatus.servers.map((server) => (
+													<MCPServerCard
+														key={server.name}
+														server={server}
+														isExpanded={expandedServers.has(server.name)}
+														onToggleExpanded={toggleServerExpanded}
+													/>
+												))}
+											</Stack>
 										</Stack>
-									</div>
-								) : !mcpStatus || mcpStatus.servers.length === 0 ? (
-									<Stack direction="column" gap={1}>
-										<Text color="secondary">No MCP servers configured.</Text>
-									</Stack>
-								) : (
-									<Stack direction="column" gap={2}>
-										<Stack direction="column" gap={0.5}>
-											{mcpStatus.servers.map((server) => (
-												<MCPServerCard
-													key={server.name}
-													server={server}
-													isExpanded={expandedServers.has(server.name)}
-													onToggleExpanded={toggleServerExpanded}
-												/>
-											))}
-										</Stack>
-									</Stack>
-								))}
+									);
+								})()}
 
 							{(!isDev || activeTab === 'overview') &&
-								(isLoadingSetup ? (
-									<div className={styles.loadingContainer}>
-										<Stack gap={1} alignItems="center" justifyContent="center">
-											<Spinner size="sm" />
-											<Text color="secondary">Loading environment...</Text>
-										</Stack>
-									</div>
-								) : !sharedResult ? (
-									<>
-										{/* Prototype section - only show if GitHub is configured or in production */}
-										{(setupStatus?.configured || !isDev) && (
-											<>
-												<div className={styles.section}>
-													<Stack direction="column" gap={1.5}>
-														<Stack direction="row" gap={1} alignItems="center">
-															<Icon name="cube" />
-															<Text variant="h6">
-																<span className={styles.sectionTitle}>
-																	Prototype
-																</span>
-															</Text>
-														</Stack>
-														<div className={styles.sectionContent}>
-															<Stack direction="column" gap={1.5}>
-																{isDev && setupStatus?.configured ? (
-																	<PrototypeManager onShared={handleShared} />
-																) : (
-																	<Input
-																		value={
-																			prototypeMetadata?.name || 'Loading...'
-																		}
-																		readOnly
-																		disabled
-																		width={35}
-																		aria-label="Current prototype"
-																	/>
-																)}
-															</Stack>
-														</div>
-													</Stack>
-												</div>
-												<Divider spacing={2.5} />
-											</>
-										)}
-
-										{/* Appearance section - always visible */}
-										<div className={styles.section}>
-											<Stack direction="column" gap={1.5}>
-												<Stack direction="row" gap={1} alignItems="center">
-													<span>🎨</span>
-													<Text variant="h6">
-														<span className={styles.sectionTitle}>
-															Appearance
-														</span>
-													</Text>
+								(() => {
+									if (isLoadingSetup) {
+										return (
+											<div className={styles.loadingContainer}>
+												<Stack gap={1} alignItems="center" justifyContent="center">
+													<Spinner size="sm" />
+													<Text color="secondary">Loading environment...</Text>
 												</Stack>
-												<div className={styles.sectionContent}>
-													<Stack direction="column" gap={2.5}>
-														<InlineField label="Theme" labelWidth={10}>
-															<div className={styles.comboboxWrapper}>
-																<Combobox
-																	options={AVAILABLE_THEMES}
-																	value={themeId}
-																	onChange={handleThemeChange}
-																	width={21}
-																/>
-															</div>
-														</InlineField>
-														<Stack direction="column" gap={1.5}>
-															<Stack
-																direction="row"
-																gap={1}
-																alignItems="center"
-															>
-																<Switch
-																	value={showAppChrome}
-																	onChange={(e) =>
-																		setShowAppChrome(e.currentTarget.checked)
-																	}
-																/>
-																{/* biome-ignore lint/a11y/useSemanticElements: Using span for styled label next to checkbox */}
-																<span
-																	onClick={() =>
-																		setShowAppChrome(!showAppChrome)
-																	}
-																	onKeyDown={(e) => {
-																		if (e.key === 'Enter' || e.key === ' ') {
-																			e.preventDefault();
-																			setShowAppChrome(!showAppChrome);
-																		}
-																	}}
-																	role="button"
-																	tabIndex={0}
-																	className={styles.clickableLabel}
-																>
-																	<Text variant="bodySmall">
-																		Show app chrome
-																	</Text>
-																</span>
-															</Stack>
-															<div className={styles.indentedField}>
-																<Stack
-																	direction="row"
-																	gap={1}
-																	alignItems="center"
-																>
-																	<Switch
-																		value={showAppToolbar}
-																		onChange={(e) =>
-																			setShowAppToolbar(e.currentTarget.checked)
-																		}
-																		disabled={!showAppChrome}
-																	/>
-																	{/* biome-ignore lint/a11y/useSemanticElements: Using span for styled label next to checkbox */}
-																	<span
-																		onClick={() =>
-																			showAppChrome &&
-																			setShowAppToolbar(!showAppToolbar)
-																		}
-																		onKeyDown={(e) => {
-																			if (
-																				showAppChrome &&
-																				(e.key === 'Enter' || e.key === ' ')
-																			) {
-																				e.preventDefault();
-																				setShowAppToolbar(!showAppToolbar);
-																			}
-																		}}
-																		role="button"
-																		tabIndex={showAppChrome ? 0 : -1}
-																		className={
-																			showAppChrome
-																				? styles.clickableLabel
-																				: styles.clickableLabelDisabled
-																		}
-																	>
-																		<Text variant="bodySmall">
-																			Show toolbar
-																		</Text>
-																	</span>
-																</Stack>
-															</div>
-														</Stack>
-													</Stack>
-												</div>
-											</Stack>
-										</div>
+											</div>
+										);
+									}
 
-										{/* GitHub section - dev only */}
-										{isDev && (
+									if (!sharedResult) {
+										return (
 											<>
-												<Divider spacing={2.5} />
+												{/* Prototype section - only show if GitHub is configured or in production */}
+												{(setupStatus?.configured || !isDev) && (
+													<>
+														<div className={styles.section}>
+															<Stack direction="column" gap={1.5}>
+																<Stack direction="row" gap={1} alignItems="center">
+																	<Icon name="cube" />
+																	<Text variant="h6">
+																		<span className={styles.sectionTitle}>Prototype</span>
+																	</Text>
+																</Stack>
+																<div className={styles.sectionContent}>
+																	<Stack direction="column" gap={1.5}>
+																		{isDev && setupStatus?.configured ? (
+																			<PrototypeManager onShared={handleShared} />
+																		) : (
+																			<Input
+																				value={prototypeMetadata?.name || 'Loading...'}
+																				readOnly
+																				disabled
+																				width={35}
+																				aria-label="Current prototype"
+																			/>
+																		)}
+																	</Stack>
+																</div>
+															</Stack>
+														</div>
+														<Divider spacing={2.5} />
+													</>
+												)}
+
+												{/* Appearance section - always visible */}
 												<div className={styles.section}>
 													<Stack direction="column" gap={1.5}>
 														<Stack direction="row" gap={1} alignItems="center">
-															<Icon name="github" />
+															<span>🎨</span>
 															<Text variant="h6">
-																<span className={styles.sectionTitle}>
-																	GitHub connection
-																</span>
+																<span className={styles.sectionTitle}>Appearance</span>
 															</Text>
 														</Stack>
 														<div className={styles.sectionContent}>
-															<Stack direction="column" gap={1.5}>
-																{setupStatus?.configured ? (
-																	<Text variant="bodySmall" color="secondary">
-																		{setupStatus.username
-																			? `@${setupStatus.username}`
-																			: 'Connected'}
-																	</Text>
-																) : (
-																	<SetupWizard />
-																)}
+															<Stack direction="column" gap={2.5}>
+																<InlineField label="Theme" labelWidth={10}>
+																	<div className={styles.comboboxWrapper}>
+																		<Combobox
+																			options={AVAILABLE_THEMES}
+																			value={themeId}
+																			onChange={handleThemeChange}
+																			width={21}
+																		/>
+																	</div>
+																</InlineField>
+																<Stack direction="column" gap={1.5}>
+																	<Stack direction="row" gap={1} alignItems="center">
+																		<Switch
+																			value={showAppChrome}
+																			onChange={(e) => setShowAppChrome(e.currentTarget.checked)}
+																		/>
+																		{/* biome-ignore lint/a11y/useSemanticElements: Using span for styled label next to checkbox */}
+																		<span
+																			onClick={() => setShowAppChrome(!showAppChrome)}
+																			onKeyDown={(e) => {
+																				if (e.key === 'Enter' || e.key === ' ') {
+																					e.preventDefault();
+																					setShowAppChrome(!showAppChrome);
+																				}
+																			}}
+																			role="button"
+																			tabIndex={0}
+																			className={styles.clickableLabel}
+																		>
+																			<Text variant="bodySmall">Show app chrome</Text>
+																		</span>
+																	</Stack>
+																	<div className={styles.indentedField}>
+																		<Stack direction="row" gap={1} alignItems="center">
+																			<Switch
+																				value={showAppToolbar}
+																				onChange={(e) => setShowAppToolbar(e.currentTarget.checked)}
+																				disabled={!showAppChrome}
+																			/>
+																			{/* biome-ignore lint/a11y/useSemanticElements: Using span for styled label next to checkbox */}
+																			<span
+																				onClick={() =>
+																					showAppChrome && setShowAppToolbar(!showAppToolbar)
+																				}
+																				onKeyDown={(e) => {
+																					if (
+																						showAppChrome &&
+																						(e.key === 'Enter' || e.key === ' ')
+																					) {
+																						e.preventDefault();
+																						setShowAppToolbar(!showAppToolbar);
+																					}
+																				}}
+																				role="button"
+																				tabIndex={showAppChrome ? 0 : -1}
+																				className={
+																					showAppChrome
+																						? styles.clickableLabel
+																						: styles.clickableLabelDisabled
+																				}
+																			>
+																				<Text variant="bodySmall">Show toolbar</Text>
+																			</span>
+																		</Stack>
+																	</div>
+																</Stack>
 															</Stack>
 														</div>
 													</Stack>
 												</div>
+
+												{/* GitHub section - dev only */}
+												{isDev && (
+													<>
+														<Divider spacing={2.5} />
+														<div className={styles.section}>
+															<Stack direction="column" gap={1.5}>
+																<Stack direction="row" gap={1} alignItems="center">
+																	<Icon name="github" />
+																	<Text variant="h6">
+																		<span className={styles.sectionTitle}>GitHub connection</span>
+																	</Text>
+																</Stack>
+																<div className={styles.sectionContent}>
+																	<Stack direction="column" gap={1.5}>
+																		{setupStatus?.configured ? (
+																			<Text variant="bodySmall" color="secondary">
+																				{setupStatus.username
+																					? `@${setupStatus.username}`
+																					: 'Connected'}
+																			</Text>
+																		) : (
+																			<SetupWizard />
+																		)}
+																	</Stack>
+																</div>
+															</Stack>
+														</div>
+													</>
+												)}
 											</>
-										)}
-									</>
-								) : (
-									<Stack direction="column" gap={2}>
-										<Alert
-											title={
-												sharedResult.isUpdate
-													? 'Prototype updated!'
-													: 'Prototype shared!'
-											}
-											severity="success"
-										>
-											{sharedResult.isUpdate
-												? `Your prototype has been updated. The PR will be rebuilt.`
-												: `Your prototype has been created and a PR has been opened.`}
-										</Alert>
+										);
+									}
 
-										<Stack direction="column" gap={1}>
-											<Text>
-												<strong>Branch:</strong> {sharedResult.branchName}
-											</Text>
-
-											<LinkButton
-												href={sharedResult.prUrl}
-												target="_blank"
-												variant="secondary"
-												size="sm"
-												fill="outline"
+									return (
+										<Stack direction="column" gap={2}>
+											<Alert
+												title={sharedResult.isUpdate ? 'Prototype updated!' : 'Prototype shared!'}
+												severity="success"
 											>
-												View pull request #{sharedResult.prNumber}
-											</LinkButton>
+												{sharedResult.isUpdate
+													? `Your prototype has been updated. The PR will be rebuilt.`
+													: `Your prototype has been created and a PR has been opened.`}
+											</Alert>
 
-											{deploymentStatus && (
-												<div className={styles.deploymentStatusWrapper}>
-													<Stack direction="column" gap={1}>
-														{deploymentStatus.status === 'pending' && (
-															<Stack gap={1} alignItems="center">
-																<Spinner size="sm" />
-																<Text color="secondary">
-																	Waiting for deployment to start...
-																</Text>
-															</Stack>
-														)}
+											<Stack direction="column" gap={1}>
+												<Text>
+													<strong>Branch:</strong> {sharedResult.branchName}
+												</Text>
 
-														{deploymentStatus.status === 'building' && (
-															<Stack gap={1} alignItems="center">
-																<Spinner size="sm" />
-																<Text color="secondary">
-																	Building and deploying...
-																</Text>
-															</Stack>
-														)}
+												<LinkButton
+													href={sharedResult.prUrl}
+													target="_blank"
+													variant="secondary"
+													size="sm"
+													fill="outline"
+												>
+													View pull request #{sharedResult.prNumber}
+												</LinkButton>
 
-														{deploymentStatus.status === 'success' &&
-															deploymentStatus.url && (
+												{deploymentStatus && (
+													<div className={styles.deploymentStatusWrapper}>
+														<Stack direction="column" gap={1}>
+															{deploymentStatus.status === 'pending' && (
+																<Stack gap={1} alignItems="center">
+																	<Spinner size="sm" />
+																	<Text color="secondary">Waiting for deployment to start...</Text>
+																</Stack>
+															)}
+
+															{deploymentStatus.status === 'building' && (
+																<Stack gap={1} alignItems="center">
+																	<Spinner size="sm" />
+																	<Text color="secondary">Building and deploying...</Text>
+																</Stack>
+															)}
+
+															{deploymentStatus.status === 'success' && deploymentStatus.url && (
 																<>
-																	<Alert
-																		title="Deployment Complete!"
-																		severity="success"
-																	>
+																	<Alert title="Deployment Complete!" severity="success">
 																		Your prototype is live!
 																	</Alert>
 																	<LinkButton
@@ -577,26 +547,27 @@ export function PrototypeOverlay() {
 																</>
 															)}
 
-														{deploymentStatus.status === 'failure' && (
-															<Alert title="Deployment Failed" severity="error">
-																Check the PR for details or try sharing again.
-															</Alert>
-														)}
-													</Stack>
-												</div>
-											)}
-										</Stack>
+															{deploymentStatus.status === 'failure' && (
+																<Alert title="Deployment Failed" severity="error">
+																	Check the PR for details or try sharing again.
+																</Alert>
+															)}
+														</Stack>
+													</div>
+												)}
+											</Stack>
 
-										<Button
-											variant="secondary"
-											size="sm"
-											onClick={handleCreateAnother}
-											className={styles.shareAnotherButton}
-										>
-											Share another prototype
-										</Button>
-									</Stack>
-								))}
+											<Button
+												variant="secondary"
+												size="sm"
+												onClick={handleCreateAnother}
+												className={styles.shareAnotherButton}
+											>
+												Share another prototype
+											</Button>
+										</Stack>
+									);
+								})()}
 						</TabContent>
 					</div>
 				</Drawer>

@@ -44,8 +44,7 @@ export class GitOperations {
 		try {
 			const branches = await this.git.branch();
 			return (
-				branches.all.includes(branchName) ||
-				branches.all.includes(`remotes/origin/${branchName}`)
+				branches.all.includes(branchName) || branches.all.includes(`remotes/origin/${branchName}`)
 			);
 		} catch (error) {
 			console.error('Error checking branch existence:', error);
@@ -56,9 +55,7 @@ export class GitOperations {
 	/**
 	 * Create and checkout a new branch, or checkout existing one
 	 */
-	async createOrCheckoutBranch(
-		branchName: string,
-	): Promise<{ isNew: boolean }> {
+	async createOrCheckoutBranch(branchName: string): Promise<{ isNew: boolean }> {
 		try {
 			// Ensure we're on main and up to date
 			await this.git.checkout('main');
@@ -72,11 +69,10 @@ export class GitOperations {
 				// Merge latest from main
 				await this.git.merge(['main']);
 				return { isNew: false };
-			} else {
-				// Create new branch
-				await this.git.checkoutLocalBranch(branchName);
-				return { isNew: true };
 			}
+			// Create new branch
+			await this.git.checkoutLocalBranch(branchName);
+			return { isNew: true };
 		} catch (error) {
 			throw new Error(`Failed to create/checkout branch: ${error}`);
 		}
@@ -147,9 +143,7 @@ export class GitOperations {
 	 */
 	async hasWipCommit(branchName?: string): Promise<boolean> {
 		try {
-			const args = branchName
-				? ['-1', '--format=%s', branchName]
-				: ['-1', '--format=%s'];
+			const args = branchName ? ['-1', '--format=%s', branchName] : ['-1', '--format=%s'];
 			const log = await this.git.log(args);
 			return log.latest?.message === '[WIP] Auto-save';
 		} catch (_error) {
@@ -183,12 +177,11 @@ export class GitOperations {
 				await this.git.commit(['--amend', '--no-edit']);
 				const hash = await this.git.revparse('HEAD');
 				return { commitHash: hash, wasAmended: true };
-			} else {
-				// Create new WIP commit
-				await this.git.commit('[WIP] Auto-save');
-				const hash = await this.git.revparse('HEAD');
-				return { commitHash: hash, wasAmended: false };
 			}
+			// Create new WIP commit
+			await this.git.commit('[WIP] Auto-save');
+			const hash = await this.git.revparse('HEAD');
+			return { commitHash: hash, wasAmended: false };
 		} catch (error) {
 			console.error('Auto-save failed:', error);
 			throw new Error(`Failed to auto-save: ${error}`);
@@ -229,10 +222,7 @@ export class GitOperations {
 		prototypeName: string,
 		commitMessage?: string,
 	): Promise<{ branchName: string; isUpdate: boolean }> {
-		const branchName = GitOperations.createBranchName(
-			this.config.username,
-			prototypeName,
-		);
+		const branchName = GitOperations.createBranchName(this.config.username, prototypeName);
 
 		// Create or checkout branch
 		const { isNew } = await this.createOrCheckoutBranch(branchName);
@@ -266,9 +256,7 @@ export async function getRepoInfo(): Promise<{
 		if (!origin?.refs.fetch) return null;
 
 		// Parse GitHub URL (supports both HTTPS and SSH)
-		const match = origin.refs.fetch.match(
-			/github\.com[:/]([^/]+)\/(.+?)(\.git)?$/,
-		);
+		const match = origin.refs.fetch.match(/github\.com[:/]([^/]+)\/(.+?)(\.git)?$/);
 		if (!match) return null;
 
 		return {

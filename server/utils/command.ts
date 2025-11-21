@@ -16,10 +16,7 @@ export function stripAnsi(str: string): string {
 /**
  * Execute a command with enforced timeout that kills child processes
  */
-export function execWithTimeout(
-	command: string,
-	timeoutMs: number,
-): Promise<string> {
+export function execWithTimeout(command: string, timeoutMs: number): Promise<string> {
 	return new Promise((resolve, reject) => {
 		// Parse command respecting quotes
 		const parts = command.match(/(?:[^\s"]+|"[^"]*")+/g) || [];
@@ -63,9 +60,7 @@ export function execWithTimeout(
 			if (code === 0) {
 				resolve(stdout);
 			} else {
-				reject(
-					new Error(`Command failed with code ${code}: ${stderr || stdout}`),
-				);
+				reject(new Error(`Command failed with code ${code}: ${stderr || stdout}`));
 			}
 		});
 

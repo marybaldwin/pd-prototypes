@@ -1,14 +1,6 @@
 import { css } from '@emotion/css';
 import type { GrafanaTheme2 } from '@grafana/data';
-import {
-	Alert,
-	Button,
-	Modal,
-	RadioButtonGroup,
-	Stack,
-	Text,
-	useStyles2,
-} from '@grafana/ui';
+import { Alert, Button, Modal, RadioButtonGroup, Stack, Text, useStyles2 } from '@grafana/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import * as api from '../../api';
@@ -50,16 +42,13 @@ export function DeletePrototypeDialog({
 	onSuccess,
 }: DeletePrototypeDialogProps) {
 	const styles = useStyles2(getStyles);
-	const [deleteOption, setDeleteOption] = useState<DeleteOption>(
-		DeleteOption.LocalOnly,
-	);
+	const [deleteOption, setDeleteOption] = useState<DeleteOption>(DeleteOption.LocalOnly);
 
 	const isDeployed = prototype.status === api.PrototypeStatus.Deployed;
 
 	const deleteMutation = useMutation({
 		mutationFn: async () => {
-			const shouldDeleteRemote =
-				isDeployed && deleteOption === DeleteOption.LocalAndPR;
+			const shouldDeleteRemote = isDeployed && deleteOption === DeleteOption.LocalAndPR;
 			return api.deletePrototype(prototype.name, shouldDeleteRemote);
 		},
 		onSuccess: (data) => {
@@ -91,22 +80,13 @@ export function DeletePrototypeDialog({
 	];
 
 	return (
-		<Modal
-			title="Delete Prototype"
-			isOpen
-			onDismiss={onDismiss}
-			className={styles.modalContent}
-		>
+		<Modal title="Delete Prototype" isOpen onDismiss={onDismiss} className={styles.modalContent}>
 			<Stack direction="column" gap={2}>
 				<Text>
 					Delete <span className={styles.prototypeName}>{prototype.name}</span>?
 				</Text>
 
-				{!isDeployed ? (
-					<Alert title="Warning" severity="warning">
-						This will remove the local branch. This action cannot be undone.
-					</Alert>
-				) : (
+				{isDeployed ? (
 					<>
 						<Alert title="Warning: Deployed Prototype" severity="warning">
 							This prototype is deployed (PR #{prototype.prInfo?.number}).
@@ -124,14 +104,14 @@ export function DeletePrototypeDialog({
 							</div>
 						</div>
 					</>
+				) : (
+					<Alert title="Warning" severity="warning">
+						This will remove the local branch. This action cannot be undone.
+					</Alert>
 				)}
 
 				<Stack justifyContent="flex-end">
-					<Button
-						variant="secondary"
-						onClick={onDismiss}
-						disabled={deleteMutation.isPending}
-					>
+					<Button variant="secondary" onClick={onDismiss} disabled={deleteMutation.isPending}>
 						Cancel
 					</Button>
 					<Button

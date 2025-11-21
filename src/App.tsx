@@ -20,9 +20,7 @@ export default function App() {
 					const username = data.username;
 
 					// Set title: "{prototype-name} | {username}" or just "{prototype-name}"
-					document.title = username
-						? `${prototypeName} | ${username}`
-						: prototypeName;
+					document.title = username ? `${prototypeName} | ${username}` : prototypeName;
 				})
 				.catch(() => {
 					// Keep default title if metadata fails to load

@@ -4,13 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 const projectRoot = process.cwd();
 const packageLockPath = join(projectRoot, 'package-lock.json');
-const grafanaUiPackagePath = join(
-	projectRoot,
-	'node_modules',
-	'@grafana',
-	'ui',
-	'package.json',
-);
+const grafanaUiPackagePath = join(projectRoot, 'node_modules', '@grafana', 'ui', 'package.json');
 
 interface LockFileStructure {
 	packages?: {
@@ -51,18 +45,12 @@ function getInstalledVersion(): string | null {
 		const packageData: PackageJson = JSON.parse(packageContent);
 		return packageData.version || null;
 	} catch (error) {
-		console.error(
-			'[version-check] Failed to read @grafana/ui package.json:',
-			error,
-		);
+		console.error('[version-check] Failed to read @grafana/ui package.json:', error);
 		return null;
 	}
 }
 
-function formatWarning(
-	lockedVersion: string,
-	installedVersion: string,
-): string {
+function formatWarning(lockedVersion: string, installedVersion: string): string {
 	const border = '═'.repeat(70);
 	const lines = [
 		'',

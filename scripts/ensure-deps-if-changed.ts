@@ -22,12 +22,7 @@ function changedDepFiles(): boolean {
 	}
 
 	const files = diffList.split('\n').filter(Boolean);
-	const targets = new Set([
-		'package.json',
-		'package-lock.json',
-		'pnpm-lock.yaml',
-		'yarn.lock',
-	]);
+	const targets = new Set(['package.json', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock']);
 	return files.some((f) => targets.has(f));
 }
 

@@ -96,9 +96,7 @@ export async function getUser(): Promise<User> {
 }
 
 // Prototype validation
-export async function validatePrototype(
-	name: string,
-): Promise<ValidatePrototypeResult> {
+export async function validatePrototype(name: string): Promise<ValidatePrototypeResult> {
 	const url = new URL(`${API_BASE}/api/validate-prototype`);
 	url.searchParams.set('name', name);
 	const res = await fetch(url.toString());
@@ -107,10 +105,7 @@ export async function validatePrototype(
 }
 
 // Share prototype
-export async function sharePrototype(
-	name: string,
-	isUpdate?: boolean,
-): Promise<ShareResult> {
+export async function sharePrototype(name: string, isUpdate?: boolean): Promise<ShareResult> {
 	const res = await fetch(`${API_BASE}/api/share`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
@@ -124,9 +119,7 @@ export async function sharePrototype(
 }
 
 // Check deployment status (poll this after sharing)
-export async function getDeploymentStatus(
-	prNumber: number,
-): Promise<DeploymentStatus> {
+export async function getDeploymentStatus(prNumber: number): Promise<DeploymentStatus> {
 	const res = await fetch(`${API_BASE}/api/deployment-status/${prNumber}`);
 	if (!res.ok) throw new Error('Failed to get deployment status');
 	return res.json();
@@ -341,9 +334,7 @@ export async function autoSave(): Promise<AutoSaveResponse> {
 }
 
 // Convert WIP commit to real commit
-export async function convertWipCommit(
-	data: ConvertWipRequest,
-): Promise<ConvertWipResponse> {
+export async function convertWipCommit(data: ConvertWipRequest): Promise<ConvertWipResponse> {
 	const res = await fetch(`${API_BASE}/api/prototype/commit-wip`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },

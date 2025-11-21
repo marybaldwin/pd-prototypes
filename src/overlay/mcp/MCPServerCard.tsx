@@ -1,14 +1,7 @@
 import { css } from '@emotion/css';
 import type { GrafanaTheme2 } from '@grafana/data';
-import {
-	Alert,
-	Button,
-	Icon,
-	Stack,
-	Text,
-	TextLink,
-	useStyles2,
-} from '@grafana/ui';
+import type { IconName } from '@grafana/ui';
+import { Alert, Button, Icon, Stack, Text, TextLink, useStyles2 } from '@grafana/ui';
 import { useState } from 'react';
 import type { MCPServer, MCPTool } from '../api';
 
@@ -113,11 +106,27 @@ const getStyles = (theme: GrafanaTheme2) => ({
 	}),
 });
 
-export function MCPServerCard({
-	server,
-	isExpanded,
-	onToggleExpanded,
-}: MCPServerCardProps) {
+function getStatusIcon(isConnected: boolean, isRegistered: boolean): IconName {
+	if (isConnected) {
+		return 'check-circle';
+	}
+	if (isRegistered) {
+		return 'info-circle';
+	}
+	return 'exclamation-triangle';
+}
+
+function getStatusTitle(isConnected: boolean, isRegistered: boolean): string {
+	if (isConnected) {
+		return 'Connected and healthy';
+	}
+	if (isRegistered) {
+		return 'Registered but connection failing';
+	}
+	return 'Disconnected';
+}
+
+export function MCPServerCard({ server, isExpanded, onToggleExpanded }: MCPServerCardProps) {
 	const styles = useStyles2(getStyles);
 	const [showFigmaHelp, setShowFigmaHelp] = useState(false);
 
@@ -130,9 +139,7 @@ export function MCPServerCard({
 	return (
 		<Stack key={server.name} direction="column" gap={0.5}>
 			<div
-				className={
-					isConnected ? styles.mcpServer : styles.mcpServerDisconnected
-				}
+				className={isConnected ? styles.mcpServer : styles.mcpServerDisconnected}
 				{...(isConnected &&
 					hasTools && {
 						onClick: () => onToggleExpanded(server.name),
@@ -157,21 +164,9 @@ export function MCPServerCard({
 					<span className={styles.expandIconSpacer} />
 				)}
 				<Icon
-					name={
-						isConnected
-							? 'check-circle'
-							: isRegistered
-								? 'info-circle'
-								: 'exclamation-triangle'
-					}
+					name={getStatusIcon(isConnected, isRegistered)}
 					size="sm"
-					title={
-						isConnected
-							? 'Connected and healthy'
-							: isRegistered
-								? 'Registered but connection failing'
-								: 'Disconnected'
-					}
+					title={getStatusTitle(isConnected, isRegistered)}
 				/>
 				<div className={styles.mcpServerName}>
 					<div className={styles.mcpServerNameText}>{server.name}</div>
@@ -205,13 +200,9 @@ export function MCPServerCard({
 							className={`${styles.toolItem} ${index % 2 === 1 ? styles.toolItemOdd : ''}`}
 						>
 							<div className={styles.toolName}>{tool.name}</div>
-							{tool.description && (
-								<div className={styles.toolDescription}>{tool.description}</div>
-							)}
+							{tool.description && <div className={styles.toolDescription}>{tool.description}</div>}
 							{tool.parameters.length > 0 && (
-								<div className={styles.toolParameters}>
-									{tool.parameters.join(', ')}
-								</div>
+								<div className={styles.toolParameters}>{tool.parameters.join(', ')}</div>
 							)}
 						</div>
 					))}

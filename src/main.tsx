@@ -15,8 +15,7 @@ declare global {
 }
 
 const isGitHubPages =
-	typeof window !== 'undefined' &&
-	window.location.hostname.includes('github.io');
+	typeof window !== 'undefined' && window.location.hostname.includes('github.io');
 
 if (isGitHubPages) {
 	// On gh-pages, point to root domain where CI deploys shared icons and fonts

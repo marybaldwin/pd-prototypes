@@ -29,10 +29,7 @@ router.get(
 		const serversWithTools = await Promise.all(
 			servers.map(async (server) => {
 				if (server.connected) {
-					const { tools, healthy } = await getMcpServerTools(
-						server.name,
-						configuredServers,
-					);
+					const { tools, healthy } = await getMcpServerTools(server.name, configuredServers);
 					return {
 						...server,
 						tools,

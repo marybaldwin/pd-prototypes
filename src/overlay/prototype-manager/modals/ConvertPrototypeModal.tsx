@@ -1,14 +1,6 @@
 import { css } from '@emotion/css';
 import type { GrafanaTheme2 } from '@grafana/data';
-import {
-	Alert,
-	Button,
-	Field,
-	Input,
-	Modal,
-	Stack,
-	useStyles2,
-} from '@grafana/ui';
+import { Alert, Button, Field, Input, Modal, Stack, useStyles2 } from '@grafana/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../../api';
@@ -79,9 +71,7 @@ export function ConvertPrototypeModal({
 		}
 
 		if (!/^[a-z0-9_-]+$/.test(value)) {
-			setValidationError(
-				'Use only lowercase letters, numbers, hyphens, and underscores',
-			);
+			setValidationError('Use only lowercase letters, numbers, hyphens, and underscores');
 			return false;
 		}
 
@@ -178,9 +168,7 @@ export function ConvertPrototypeModal({
 			return <div className={styles.validationError}>{validationError}</div>;
 		}
 		if (validationSuccess) {
-			return (
-				<div className={styles.validationSuccess}>✓ Name is available</div>
-			);
+			return <div className={styles.validationSuccess}>✓ Name is available</div>;
 		}
 		return undefined;
 	};
@@ -194,11 +182,9 @@ export function ConvertPrototypeModal({
 		>
 			<Stack direction="column" gap={2}>
 				<Alert title="Converting Branch" severity="info">
-					Your branch{' '}
-					<strong className={styles.currentBranch}>{currentBranch}</strong> will
-					be renamed to follow the prototype naming convention.
-					{hasUncommittedChanges &&
-						' Your uncommitted changes will be preserved.'}
+					Your branch <strong className={styles.currentBranch}>{currentBranch}</strong> will be
+					renamed to follow the prototype naming convention.
+					{hasUncommittedChanges && ' Your uncommitted changes will be preserved.'}
 				</Alert>
 
 				<Field label="Prototype name" required>
@@ -216,11 +202,7 @@ export function ConvertPrototypeModal({
 				{getValidationMessage()}
 
 				<Stack direction="row" gap={1} justifyContent="flex-end">
-					<Button
-						variant="secondary"
-						onClick={onDismiss}
-						disabled={renameMutation.isPending}
-					>
+					<Button variant="secondary" onClick={onDismiss} disabled={renameMutation.isPending}>
 						Cancel
 					</Button>
 					<Button

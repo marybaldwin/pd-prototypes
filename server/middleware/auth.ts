@@ -1,14 +1,5 @@
-import type {
-	Request as ExpressRequest,
-	NextFunction,
-	Response,
-} from 'express';
-import {
-	getGitHubOps,
-	getGitOps,
-	getPrototypeOps,
-	getToken,
-} from '../config.js';
+import type { Request as ExpressRequest, NextFunction, Response } from 'express';
+import { getGitHubOps, getGitOps, getPrototypeOps, getToken } from '../config.js';
 import type { AuthenticatedRequest } from '../types.js';
 
 /**
@@ -30,11 +21,7 @@ export function requireAuth(
 /**
  * Middleware to ensure GitHub operations are available
  */
-export function requireGitHub(
-	req: AuthenticatedRequest,
-	res: Response,
-	next: NextFunction,
-): void {
+export function requireGitHub(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
 	const github = getGitHubOps();
 	if (!github) {
 		res.status(401).json({ error: 'Not configured' });
@@ -48,11 +35,7 @@ export function requireGitHub(
 /**
  * Middleware to ensure Git operations are available
  */
-export function requireGit(
-	req: AuthenticatedRequest,
-	res: Response,
-	next: NextFunction,
-): void {
+export function requireGit(req: AuthenticatedRequest, res: Response, next: NextFunction): void {
 	const git = getGitOps();
 	if (!git) {
 		res.status(401).json({ error: 'Not configured' });

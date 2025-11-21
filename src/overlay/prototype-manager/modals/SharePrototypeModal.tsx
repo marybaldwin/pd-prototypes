@@ -1,14 +1,6 @@
 import { css } from '@emotion/css';
 import type { GrafanaTheme2 } from '@grafana/data';
-import {
-	Alert,
-	Button,
-	Modal,
-	Spinner,
-	Stack,
-	Text,
-	useStyles2,
-} from '@grafana/ui';
+import { Alert, Button, Modal, Spinner, Stack, Text, useStyles2 } from '@grafana/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import * as api from '../../api';
@@ -48,11 +40,7 @@ interface SharePrototypeModalProps {
 	onSuccess: (result: api.ShareResult) => void;
 }
 
-export function SharePrototypeModal({
-	prototype,
-	onDismiss,
-	onSuccess,
-}: SharePrototypeModalProps) {
+export function SharePrototypeModal({ prototype, onDismiss, onSuccess }: SharePrototypeModalProps) {
 	const styles = useStyles2(getStyles);
 	const [shareResult, setShareResult] = useState<api.ShareResult | null>(null);
 
@@ -80,9 +68,7 @@ export function SharePrototypeModal({
 
 	return (
 		<Modal
-			title={
-				isUpdate ? `Update "${prototype.name}"` : `Share "${prototype.name}"`
-			}
+			title={isUpdate ? `Update "${prototype.name}"` : `Share "${prototype.name}"`}
 			isOpen
 			onDismiss={onDismiss}
 			className={styles.modalContent}
@@ -109,12 +95,7 @@ export function SharePrototypeModal({
 
 				{isSharing && (
 					<div className={styles.progressContainer}>
-						<Stack
-							direction="column"
-							gap={2}
-							alignItems="center"
-							justifyContent="center"
-						>
+						<Stack direction="column" gap={2} alignItems="center" justifyContent="center">
 							<Spinner size="lg" />
 							<Text color="secondary">
 								{isUpdate ? 'Updating prototype...' : 'Sharing prototype...'}
@@ -172,11 +153,7 @@ export function SharePrototypeModal({
 				)}
 
 				{shareMutation.isError && (
-					<Alert
-						title="Share failed"
-						severity="error"
-						onRemove={() => shareMutation.reset()}
-					>
+					<Alert title="Share failed" severity="error" onRemove={() => shareMutation.reset()}>
 						{shareMutation.error instanceof Error
 							? shareMutation.error.message
 							: 'Failed to share prototype. Please try again.'}

@@ -67,9 +67,7 @@ function main() {
 		}
 
 		console.log('\nThe package-lock.json has been updated.');
-		console.log(
-			"Don't forget to commit the changes if you're updating main branch.\n",
-		);
+		console.log("Don't forget to commit the changes if you're updating main branch.\n");
 	} catch (error) {
 		console.error('\n❌ Update failed:', error);
 		process.exit(1);

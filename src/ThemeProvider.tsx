@@ -1,8 +1,4 @@
-import {
-	type GrafanaTheme2,
-	getBuiltInThemes,
-	getThemeById,
-} from '@grafana/data';
+import { type GrafanaTheme2, getBuiltInThemes, getThemeById } from '@grafana/data';
 import { type ComboboxOption, GlobalStyles, ThemeContext } from '@grafana/ui';
 import { createContext, type ReactNode, useContext, useState } from 'react';
 
@@ -38,11 +34,10 @@ const themeRegistry = getBuiltInThemes([...EXTRA_THEME_IDS]);
 export type ThemeId = string;
 
 // Theme options are built dynamically with names from Grafana's registry
-export const AVAILABLE_THEMES: Array<ComboboxOption<ThemeId>> =
-	themeRegistry.map((theme) => ({
-		value: theme.id,
-		label: theme.name,
-	}));
+export const AVAILABLE_THEMES: Array<ComboboxOption<ThemeId>> = themeRegistry.map((theme) => ({
+	value: theme.id,
+	label: theme.name,
+}));
 
 interface ThemeContextType {
 	theme: GrafanaTheme2;

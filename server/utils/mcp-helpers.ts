@@ -36,14 +36,9 @@ export interface MCPServerConfig {
 /**
  * Parse MCP list output from CLI tools
  */
-export function parseMcpListOutput(
-	output: string,
-	agent: 'claude' | 'cursor',
-): MCPServer[] {
+export function parseMcpListOutput(output: string, agent: 'claude' | 'cursor'): MCPServer[] {
 	const cleanOutput = stripAnsi(output);
-	const lines = cleanOutput
-		.split('\n')
-		.filter((line) => line.trim() && line.includes(':'));
+	const lines = cleanOutput.split('\n').filter((line) => line.trim() && line.includes(':'));
 
 	return lines
 		.map((line): MCPServer | null => {
@@ -70,8 +65,7 @@ export function parseMcpListOutput(
 					name: name.trim(),
 					connection: statusText,
 					connected:
-						statusText.toLowerCase() === 'ready' ||
-						statusText.toLowerCase().includes('connected'),
+						statusText.toLowerCase() === 'ready' || statusText.toLowerCase().includes('connected'),
 					status: statusText,
 					scope: agent,
 					agents: [agent],
@@ -124,9 +118,7 @@ export async function readMcpConfigs(): Promise<Map<string, MCPServerConfig>> {
 	// Read from .cursor/mcp.json (Cursor)
 	try {
 		const cursorMcpPath = path.join(projectRoot, '.cursor', 'mcp.json');
-		const cursorMcpConfig = JSON.parse(
-			await fs.readFile(cursorMcpPath, 'utf-8'),
-		);
+		const cursorMcpConfig = JSON.parse(await fs.readFile(cursorMcpPath, 'utf-8'));
 		if (cursorMcpConfig.mcpServers) {
 			Object.keys(cursorMcpConfig.mcpServers).forEach((name) => {
 				const normalized = normalizeServerName(name);
@@ -159,10 +151,7 @@ export async function getMcpServerTools(
 ): Promise<{ tools: MCPTool[]; healthy: boolean }> {
 	// Method 1: Try cursor-agent first (works if Cursor is running and server is connected)
 	try {
-		const output = await execWithTimeout(
-			`cursor-agent mcp list-tools "${serverName}"`,
-			3000,
-		);
+		const output = await execWithTimeout(`cursor-agent mcp list-tools "${serverName}"`, 3000);
 
 		const cleanOutput = stripAnsi(output);
 		const lines = cleanOutput.split('\n');
@@ -235,9 +224,7 @@ export async function getMcpServerTools(
 
 		return { tools, healthy: true };
 	} catch (_cursorError: unknown) {
-		console.log(
-			`cursor-agent failed for ${serverName}, trying direct stdio connection...`,
-		);
+		console.log(`cursor-agent failed for ${serverName}, trying direct stdio connection...`);
 	}
 
 	// Method 2: Try claude mcp list for Claude Code compatibility
@@ -251,9 +238,7 @@ export async function getMcpServerTools(
 		if (output.trim()) {
 			// For now, just return empty as claude doesn't have a direct inspect command
 			// The cursor-agent method above is the primary way to get tools
-			console.log(
-				`Claude Code inspection not yet implemented for ${serverName}`,
-			);
+			console.log(`Claude Code inspection not yet implemented for ${serverName}`);
 		}
 	} catch (error: unknown) {
 		const message = error instanceof Error ? error.message : 'Unknown error';

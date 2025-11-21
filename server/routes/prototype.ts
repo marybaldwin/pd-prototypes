@@ -72,8 +72,10 @@ router.post(
 		const git = req.git!;
 
 		// 1. Create/update prototype branch
-		const { branchName, isUpdate: isActualUpdate } =
-			await git.createPrototypeBranch(name, `Update ${name} prototype`);
+		const { branchName, isUpdate: isActualUpdate } = await git.createPrototypeBranch(
+			name,
+			`Update ${name} prototype`,
+		);
 
 		// 2. Create or update PR
 		const prInfo = await github.createOrUpdatePR(branchName, name, username);
