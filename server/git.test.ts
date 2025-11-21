@@ -9,10 +9,7 @@ describe('GitOperations', () => {
 		});
 
 		it('should preserve hyphens in prototype name', () => {
-			const result = GitOperations.createBranchName(
-				'alice',
-				'complex-feature-name',
-			);
+			const result = GitOperations.createBranchName('alice', 'complex-feature-name');
 			expect(result).toBe('alice__complex-feature-name');
 		});
 

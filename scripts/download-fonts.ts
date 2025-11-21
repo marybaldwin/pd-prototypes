@@ -6,10 +6,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 // Check if fonts already exist (skip if already downloaded)
-const firstFontPath = join(
-	process.cwd(),
-	'public/fonts/inter/Inter-Regular.woff2',
-);
+const firstFontPath = join(process.cwd(), 'public/fonts/inter/Inter-Regular.woff2');
 if (existsSync(firstFontPath)) {
 	console.log('✓ Fonts already present, skipping download.');
 	process.exit(0);

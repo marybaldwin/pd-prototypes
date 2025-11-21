@@ -1,10 +1,4 @@
-import {
-	copyFileSync,
-	existsSync,
-	mkdirSync,
-	readdirSync,
-	readFileSync,
-} from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
@@ -25,9 +19,7 @@ export default defineConfig(({ mode }) => ({
 						const username = metadata.username;
 
 						// Generate title: "{prototype-name} | {username}" or just "{prototype-name}"
-						const title = username
-							? `${prototypeName} | ${username}`
-							: prototypeName;
+						const title = username ? `${prototypeName} | ${username}` : prototypeName;
 
 						return [
 							{
@@ -64,27 +56,16 @@ export default defineConfig(({ mode }) => ({
 
 				// Copy custom icons
 				const iconsSource = join(__dirname, 'public', 'custom-icons');
-				const iconsDest = join(
-					__dirname,
-					'dist',
-					'build',
-					'img',
-					'icons',
-					'custom',
-				);
+				const iconsDest = join(__dirname, 'dist', 'build', 'img', 'icons', 'custom');
 
 				if (existsSync(iconsSource)) {
 					mkdirSync(iconsDest, { recursive: true });
-					const files = readdirSync(iconsSource).filter((f) =>
-						f.endsWith('.svg'),
-					);
+					const files = readdirSync(iconsSource).filter((f) => f.endsWith('.svg'));
 					files.forEach((file) => {
 						copyFileSync(join(iconsSource, file), join(iconsDest, file));
 					});
 					if (files.length > 0) {
-						console.log(
-							`✓ Copied ${files.length} prototype-specific custom icon(s)`,
-						);
+						console.log(`✓ Copied ${files.length} prototype-specific custom icon(s)`);
 					}
 				}
 

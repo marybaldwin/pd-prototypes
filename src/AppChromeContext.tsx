@@ -7,9 +7,7 @@ interface AppChromeContextValue {
 	setShowAppToolbar: (show: boolean) => void;
 }
 
-const AppChromeContext = createContext<AppChromeContextValue | undefined>(
-	undefined,
-);
+const AppChromeContext = createContext<AppChromeContextValue | undefined>(undefined);
 
 export function AppChromeProvider({ children }: { children: ReactNode }) {
 	const [showAppChrome, setShowAppChrome] = useState(false);

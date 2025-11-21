@@ -33,9 +33,7 @@ export function setUsername(username: string | null): void {
 /**
  * Set the repository info
  */
-export function setRepoInfo(
-	info: { owner: string; repo: string } | null,
-): void {
+export function setRepoInfo(info: { owner: string; repo: string } | null): void {
 	repoInfo = info;
 }
 

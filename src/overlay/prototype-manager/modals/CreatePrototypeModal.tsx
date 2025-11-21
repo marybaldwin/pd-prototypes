@@ -1,16 +1,6 @@
 import { css } from '@emotion/css';
 import type { GrafanaTheme2 } from '@grafana/data';
-import {
-	Alert,
-	Button,
-	Field,
-	Icon,
-	Input,
-	Modal,
-	Stack,
-	Text,
-	useStyles2,
-} from '@grafana/ui';
+import { Alert, Button, Field, Icon, Input, Modal, Stack, Text, useStyles2 } from '@grafana/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from '../../api';
@@ -93,9 +83,7 @@ export function CreatePrototypeModal({
 		}
 
 		if (!/^[a-z0-9_-]+$/.test(value)) {
-			setValidationError(
-				'Use only lowercase letters, numbers, hyphens, and underscores',
-			);
+			setValidationError('Use only lowercase letters, numbers, hyphens, and underscores');
 			return false;
 		}
 
@@ -183,8 +171,7 @@ export function CreatePrototypeModal({
 		}
 	};
 
-	const buttonLabel =
-		isOnMainBranch && hasUncommittedChanges ? 'Save As New' : 'Create';
+	const buttonLabel = isOnMainBranch && hasUncommittedChanges ? 'Save As New' : 'Create';
 
 	// Determine input suffix icon
 	const getSuffix = () => {
@@ -192,21 +179,11 @@ export function CreatePrototypeModal({
 			return <Icon name="fa fa-spinner" />;
 		}
 		if (validationSuccess) {
-			return (
-				<Icon
-					name="check"
-					className={styles.successIcon}
-					title="Name is available"
-				/>
-			);
+			return <Icon name="check" className={styles.successIcon} title="Name is available" />;
 		}
 		if (validationError) {
 			return (
-				<Icon
-					name="exclamation-triangle"
-					className={styles.errorIcon}
-					title={validationError}
-				/>
+				<Icon name="exclamation-triangle" className={styles.errorIcon} title={validationError} />
 			);
 		}
 		return undefined;
@@ -217,13 +194,15 @@ export function CreatePrototypeModal({
 			? 'Create new prototype from scratch'
 			: 'Create new prototype from here';
 
+	let ariaDescribedBy: string | undefined;
+	if (validationError) {
+		ariaDescribedBy = 'name-error';
+	} else if (validationSuccess) {
+		ariaDescribedBy = 'name-success';
+	}
+
 	return (
-		<Modal
-			title={modalTitle}
-			isOpen
-			onDismiss={onDismiss}
-			className={styles.modalContent}
-		>
+		<Modal title={modalTitle} isOpen onDismiss={onDismiss} className={styles.modalContent}>
 			<Stack direction="column" gap={2}>
 				{mode === 'from-here' && (
 					<Alert title="Branching from Current" severity="info">
@@ -234,8 +213,7 @@ export function CreatePrototypeModal({
 
 				{mode === 'from-scratch' && hasUncommittedChanges && (
 					<Alert title="Save Current Work" severity="info">
-						Your uncommitted changes will be saved before creating the new
-						prototype from main.
+						Your uncommitted changes will be saved before creating the new prototype from main.
 					</Alert>
 				)}
 
@@ -260,47 +238,33 @@ export function CreatePrototypeModal({
 							spellCheck={false}
 							aria-required="true"
 							aria-invalid={!!validationError}
-							aria-describedby={
-								validationError
-									? 'name-error'
-									: validationSuccess
-										? 'name-success'
-										: undefined
-							}
+							aria-describedby={ariaDescribedBy}
 						/>
 					</Field>
 
-					{validationError &&
-						!isValidating &&
-						validationError.includes('already exists') && (
-							<div className={styles.errorMessage}>
-								<Text
-									variant="bodySmall"
-									color="error"
-									id="name-error"
-									role="alert"
-									aria-live="assertive"
-								>
-									Name already exists
-								</Text>
-							</div>
-						)}
+					{validationError && !isValidating && validationError.includes('already exists') && (
+						<div className={styles.errorMessage}>
+							<Text
+								variant="bodySmall"
+								color="error"
+								id="name-error"
+								role="alert"
+								aria-live="assertive"
+							>
+								Name already exists
+							</Text>
+						</div>
+					)}
 				</div>
 
 				<Stack justifyContent="flex-end">
-					<Button
-						variant="secondary"
-						onClick={onDismiss}
-						disabled={createMutation.isPending}
-					>
+					<Button variant="secondary" onClick={onDismiss} disabled={createMutation.isPending}>
 						Cancel
 					</Button>
 					<Button
 						variant="primary"
 						onClick={handleCreate}
-						disabled={
-							!validationSuccess || createMutation.isPending || isValidating
-						}
+						disabled={!validationSuccess || createMutation.isPending || isValidating}
 						icon={createMutation.isPending ? 'fa fa-spinner' : undefined}
 					>
 						{createMutation.isPending ? 'Creating...' : buttonLabel}

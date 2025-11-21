@@ -34,12 +34,9 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
 	const queryClient = useQueryClient();
 
 	const [showingModal, setShowingModal] = useState<ModalType | null>(null);
-	const [selectedPrototype, setSelectedPrototype] =
-		useState<api.PrototypeInfo | null>(null);
+	const [selectedPrototype, setSelectedPrototype] = useState<api.PrototypeInfo | null>(null);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
-	const [createMode, setCreateMode] = useState<'from-scratch' | 'from-here'>(
-		'from-here',
-	);
+	const [createMode, setCreateMode] = useState<'from-scratch' | 'from-here'>('from-here');
 
 	// Check GitHub setup status
 	const { data: setupStatus } = useQuery({
@@ -124,9 +121,7 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
 		if (!option.value) return;
 
 		// Check if the value matches an existing prototype name
-		const matchingPrototype = prototypeList?.prototypes.find(
-			(p) => p.name === option.value,
-		);
+		const matchingPrototype = prototypeList?.prototypes.find((p) => p.name === option.value);
 
 		if (matchingPrototype) {
 			// Switch to existing prototype by branch name
@@ -216,9 +211,7 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
 		<Stack direction="column" gap={2}>
 			{prototypeError && (
 				<Alert title="Failed to load prototypes" severity="error" role="alert">
-					{prototypeError instanceof Error
-						? prototypeError.message
-						: 'An error occurred'}
+					{prototypeError instanceof Error ? prototypeError.message : 'An error occurred'}
 				</Alert>
 			)}
 

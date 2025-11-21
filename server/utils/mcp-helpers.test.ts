@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-	mergeMcpServers,
-	normalizeServerName,
-	parseMcpListOutput,
-} from './mcp-helpers.js';
+import { mergeMcpServers, normalizeServerName, parseMcpListOutput } from './mcp-helpers.js';
 
 describe('normalizeServerName', () => {
 	it('should convert to lowercase', () => {

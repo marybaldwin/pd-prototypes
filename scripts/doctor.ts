@@ -66,8 +66,7 @@ async function checkPort(port: number): Promise<boolean> {
 			});
 
 			client.on('error', (err: unknown) => {
-				const code =
-					err && typeof err === 'object' && 'code' in err ? err.code : null;
+				const code = err && typeof err === 'object' && 'code' in err ? err.code : null;
 				finish(code === 'ECONNREFUSED');
 			});
 
@@ -163,9 +162,7 @@ async function main() {
 	for (const dir of iconDirs) {
 		const dirPath = join(iconsBasePath, dir);
 		if (existsSync(dirPath)) {
-			const count = readdirSync(dirPath).filter((f) =>
-				f.endsWith('.svg'),
-			).length;
+			const count = readdirSync(dirPath).filter((f) => f.endsWith('.svg')).length;
 			totalIconCount += count;
 		}
 	}
@@ -195,9 +192,7 @@ async function main() {
 	// 6. Check fonts
 	const fontsPath = join(projectRoot, 'public', 'fonts', 'inter');
 	if (existsSync(fontsPath)) {
-		const fontCount = readdirSync(fontsPath).filter((f) =>
-			f.endsWith('.woff2'),
-		).length;
+		const fontCount = readdirSync(fontsPath).filter((f) => f.endsWith('.woff2')).length;
 		if (fontCount > 0) {
 			addCheck({
 				name: 'Fonts',
@@ -244,8 +239,7 @@ async function main() {
 						name: 'GitHub token',
 						passed: false,
 						message: 'Invalid token',
-						suggestion:
-							'Run "npm start" and follow the setup wizard to reconfigure',
+						suggestion: 'Run "npm start" and follow the setup wizard to reconfigure',
 					});
 				}
 			} catch (_error) {
@@ -295,8 +289,7 @@ async function main() {
 			name: 'Port 5200 (frontend)',
 			passed: false,
 			message: 'Vite not running',
-			suggestion:
-				"Check terminal for Vite errors or wait if it's still starting",
+			suggestion: "Check terminal for Vite errors or wait if it's still starting",
 		});
 		console.log('✅ Port 3200 (backend): Running\n');
 	} else if (onlyFrontendInUse) {

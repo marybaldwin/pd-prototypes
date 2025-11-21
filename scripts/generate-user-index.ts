@@ -13,9 +13,7 @@ const username = process.argv[2];
 const repository = process.argv[3];
 
 if (!username || !repository) {
-	console.error(
-		'Usage: tsx scripts/generate-user-index.ts <username> <owner/repo>',
-	);
+	console.error('Usage: tsx scripts/generate-user-index.ts <username> <owner/repo>');
 	process.exit(1);
 }
 
@@ -270,9 +268,7 @@ function main() {
 	fs.writeFileSync(outputPath, html);
 
 	console.log(`✓ Generated user index at: ${outputPath}`);
-	console.log(
-		`  Will be deployed to: https://${repoOwner}.github.io/${repoName}/${username}/`,
-	);
+	console.log(`  Will be deployed to: https://${repoOwner}.github.io/${repoName}/${username}/`);
 }
 
 main();

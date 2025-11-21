@@ -15,8 +15,7 @@ describe('stripAnsi', () => {
 	});
 
 	it('should handle multiple ANSI codes in one string', () => {
-		const input =
-			'\u001b[31mRed\u001b[0m \u001b[32mGreen\u001b[0m \u001b[34mBlue\u001b[0m';
+		const input = '\u001b[31mRed\u001b[0m \u001b[32mGreen\u001b[0m \u001b[34mBlue\u001b[0m';
 		const result = stripAnsi(input);
 		expect(result).toBe('Red Green Blue');
 	});

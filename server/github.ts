@@ -115,11 +115,7 @@ export class GitHubOperations {
 	/**
 	 * Create a new PR
 	 */
-	async createPR(
-		branchName: string,
-		title: string,
-		body: string,
-	): Promise<PRInfo> {
+	async createPR(branchName: string, title: string, body: string): Promise<PRInfo> {
 		try {
 			const { data: pr } = await this.octokit.rest.pulls.create({
 				owner: this.config.owner,
@@ -145,11 +141,7 @@ export class GitHubOperations {
 	/**
 	 * Update an existing PR
 	 */
-	async updatePR(
-		prNumber: number,
-		title?: string,
-		body?: string,
-	): Promise<PRInfo> {
+	async updatePR(prNumber: number, title?: string, body?: string): Promise<PRInfo> {
 		try {
 			const { data: pr } = await this.octokit.rest.pulls.update({
 				owner: this.config.owner,
@@ -205,11 +197,10 @@ https://${this.config.owner}.github.io/${this.config.repo}/${username}/${prototy
 			// Update existing PR
 			const updated = await this.updatePR(existingPR.number, title, body);
 			return { ...updated, isNew: false };
-		} else {
-			// Create new PR
-			const created = await this.createPR(branchName, title, body);
-			return { ...created, isNew: true };
 		}
+		// Create new PR
+		const created = await this.createPR(branchName, title, body);
+		return { ...created, isNew: true };
 	}
 
 	/**
@@ -228,17 +219,14 @@ https://${this.config.owner}.github.io/${this.config.repo}/${username}/${prototy
 			});
 
 			// Get workflow runs for this SHA
-			const { data: runs } =
-				await this.octokit.rest.actions.listWorkflowRunsForRepo({
-					owner: this.config.owner,
-					repo: this.config.repo,
-					per_page: 10,
-				});
+			const { data: runs } = await this.octokit.rest.actions.listWorkflowRunsForRepo({
+				owner: this.config.owner,
+				repo: this.config.repo,
+				per_page: 10,
+			});
 
 			// Find runs for this PR's head SHA
-			const prRuns = runs.workflow_runs.filter(
-				(run) => run.head_sha === pr.head.sha,
-			);
+			const prRuns = runs.workflow_runs.filter((run) => run.head_sha === pr.head.sha);
 
 			if (prRuns.length === 0) {
 				return { status: 'pending' };
@@ -257,12 +245,10 @@ https://${this.config.owner}.github.io/${this.config.repo}/${username}/${prototy
 						return { status: 'success', url };
 					}
 					return { status: 'success' };
-				} else {
-					return { status: 'failure' };
 				}
-			} else {
-				return { status: 'building' };
+				return { status: 'failure' };
 			}
+			return { status: 'building' };
 		} catch (error) {
 			console.error('Error getting workflow status:', error);
 			return { status: 'pending' };

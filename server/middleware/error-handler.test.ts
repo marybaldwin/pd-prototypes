@@ -29,11 +29,7 @@ describe('Error Handler Middleware', () => {
 			const mockHandler = vi.fn().mockResolvedValue(undefined);
 			const wrapped = asyncHandler(mockHandler);
 
-			await wrapped(
-				mockReq as unknown as Request,
-				mockRes as unknown as Response,
-				mockNext,
-			);
+			await wrapped(mockReq as unknown as Request, mockRes as unknown as Response, mockNext);
 
 			expect(mockHandler).toHaveBeenCalledWith(mockReq, mockRes, mockNext);
 			expect(mockRes.status).not.toHaveBeenCalled();
@@ -44,11 +40,7 @@ describe('Error Handler Middleware', () => {
 			const mockHandler = vi.fn().mockRejectedValue(error);
 			const wrapped = asyncHandler(mockHandler);
 
-			await wrapped(
-				mockReq as unknown as Request,
-				mockRes as unknown as Response,
-				mockNext,
-			);
+			await wrapped(mockReq as unknown as Request, mockRes as unknown as Response, mockNext);
 
 			expect(mockRes.status).toHaveBeenCalledWith(500);
 			expect(mockRes.json).toHaveBeenCalledWith({ error: 'Test error' });
@@ -59,11 +51,7 @@ describe('Error Handler Middleware', () => {
 			const mockHandler = vi.fn().mockRejectedValue(error);
 			const wrapped = asyncHandler(mockHandler);
 
-			await wrapped(
-				mockReq as unknown as Request,
-				mockRes as unknown as Response,
-				mockNext,
-			);
+			await wrapped(mockReq as unknown as Request, mockRes as unknown as Response, mockNext);
 
 			expect(mockRes.status).toHaveBeenCalledWith(500);
 			expect(mockRes.json).toHaveBeenCalledWith({
@@ -76,28 +64,16 @@ describe('Error Handler Middleware', () => {
 		it('should use custom status code if provided', () => {
 			const error = { statusCode: 404, message: 'Not found' };
 
-			errorHandler(
-				error,
-				mockReq as unknown as Request,
-				mockRes as unknown as Response,
-				mockNext,
-			);
+			errorHandler(error, mockReq as unknown as Request, mockRes as unknown as Response, mockNext);
 
 			expect(mockRes.status).toHaveBeenCalledWith(404);
-			expect(mockRes.json).toHaveBeenCalledWith(
-				expect.objectContaining({ error: 'Not found' }),
-			);
+			expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Not found' }));
 		});
 
 		it('should default to 500 if no status code', () => {
 			const error = { message: 'Something broke' };
 
-			errorHandler(
-				error,
-				mockReq as unknown as Request,
-				mockRes as unknown as Response,
-				mockNext,
-			);
+			errorHandler(error, mockReq as unknown as Request, mockRes as unknown as Response, mockNext);
 
 			expect(mockRes.status).toHaveBeenCalledWith(500);
 			expect(mockRes.json).toHaveBeenCalledWith(
@@ -108,12 +84,7 @@ describe('Error Handler Middleware', () => {
 		it('should use default message if none provided', () => {
 			const error = {};
 
-			errorHandler(
-				error,
-				mockReq as unknown as Request,
-				mockRes as unknown as Response,
-				mockNext,
-			);
+			errorHandler(error, mockReq as unknown as Request, mockRes as unknown as Response, mockNext);
 
 			expect(mockRes.json).toHaveBeenCalledWith(
 				expect.objectContaining({ error: 'Internal server error' }),

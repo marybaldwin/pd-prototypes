@@ -1,15 +1,6 @@
 import { css } from '@emotion/css';
 import type { GrafanaTheme2 } from '@grafana/data';
-import {
-	Alert,
-	Button,
-	Field,
-	Input,
-	Modal,
-	Stack,
-	Text,
-	useStyles2,
-} from '@grafana/ui';
+import { Alert, Button, Field, Input, Modal, Stack, Text, useStyles2 } from '@grafana/ui';
 import { useMutation } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 import * as api from '../../api';
@@ -73,9 +64,7 @@ export function RenamePrototypeModal({
 			}
 
 			if (!/^[a-z0-9_-]+$/.test(value)) {
-				setValidationError(
-					'Use only lowercase letters, numbers, hyphens, and underscores',
-				);
+				setValidationError('Use only lowercase letters, numbers, hyphens, and underscores');
 				return false;
 			}
 
@@ -168,17 +157,11 @@ export function RenamePrototypeModal({
 
 	if (showDeployedWarning) {
 		return (
-			<Modal
-				title="Rename Successful"
-				isOpen
-				onDismiss={onSuccess}
-				className={styles.modalContent}
-			>
+			<Modal title="Rename Successful" isOpen onDismiss={onSuccess} className={styles.modalContent}>
 				<Stack direction="column" gap={2}>
 					<Alert title="Deployed Prototype Renamed" severity="info">
-						Your current work has moved to the new branch{' '}
-						<strong>{newName}</strong>. The old branch and PR remain active with
-						the old name.
+						Your current work has moved to the new branch <strong>{newName}</strong>. The old branch
+						and PR remain active with the old name.
 						<br />
 						<br />
 						You may want to delete the old branch if it's no longer needed.
@@ -195,24 +178,17 @@ export function RenamePrototypeModal({
 	}
 
 	return (
-		<Modal
-			title="Rename Prototype"
-			isOpen
-			onDismiss={onDismiss}
-			className={styles.modalContent}
-		>
+		<Modal title="Rename Prototype" isOpen onDismiss={onDismiss} className={styles.modalContent}>
 			<Stack direction="column" gap={2}>
 				{isDeployed && (
 					<Alert title="Warning: Deployed Prototype" severity="warning">
-						This prototype is deployed (PR #{prototype.prInfo?.number}).
-						Renaming will create a new branch and keep the existing PR with the
-						old name.
+						This prototype is deployed (PR #{prototype.prInfo?.number}). Renaming will create a new
+						branch and keep the existing PR with the old name.
 					</Alert>
 				)}
 
 				<Text>
-					Current name:{' '}
-					<span className={styles.currentName}>{prototype.name}</span>
+					Current name: <span className={styles.currentName}>{prototype.name}</span>
 				</Text>
 
 				<Field
@@ -248,19 +224,13 @@ export function RenamePrototypeModal({
 				)}
 
 				<Stack justifyContent="flex-end">
-					<Button
-						variant="secondary"
-						onClick={onDismiss}
-						disabled={renameMutation.isPending}
-					>
+					<Button variant="secondary" onClick={onDismiss} disabled={renameMutation.isPending}>
 						Cancel
 					</Button>
 					<Button
 						variant="primary"
 						onClick={handleRename}
-						disabled={
-							!validationSuccess || renameMutation.isPending || isValidating
-						}
+						disabled={!validationSuccess || renameMutation.isPending || isValidating}
 						icon={renameMutation.isPending ? 'fa fa-spinner' : undefined}
 					>
 						{renameMutation.isPending ? 'Renaming...' : 'Rename'}

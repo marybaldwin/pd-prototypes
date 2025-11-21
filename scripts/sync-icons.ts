@@ -1,11 +1,5 @@
 import { execSync } from 'node:child_process';
-import {
-	copyFileSync,
-	existsSync,
-	mkdirSync,
-	readdirSync,
-	rmSync,
-} from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 
 const GRAFANA_REPO = 'https://github.com/grafana/grafana.git';
@@ -34,12 +28,9 @@ try {
 	rmSync(TEMP_DIR, { recursive: true, force: true });
 	mkdirSync(TEMP_DIR, { recursive: true });
 
-	execSync(
-		`git clone --depth 1 --filter=blob:none --sparse ${GRAFANA_REPO} ${TEMP_DIR}`,
-		{
-			stdio: 'inherit',
-		},
-	);
+	execSync(`git clone --depth 1 --filter=blob:none --sparse ${GRAFANA_REPO} ${TEMP_DIR}`, {
+		stdio: 'inherit',
+	});
 
 	process.chdir(TEMP_DIR);
 	execSync(`git sparse-checkout set ${ICONS_PATH}`, { stdio: 'inherit' });
@@ -77,9 +68,7 @@ try {
 		}
 	}
 
-	console.log(
-		`\n✅ Successfully copied ${totalCopied} official Grafana icons!`,
-	);
+	console.log(`\n✅ Successfully copied ${totalCopied} official Grafana icons!`);
 
 	// Copy prototype-specific custom icons for local development
 	const prototypeIconsSource = join(PROJECT_ROOT, 'public', 'custom-icons');
@@ -87,9 +76,7 @@ try {
 
 	if (existsSync(prototypeIconsSource)) {
 		try {
-			const protoFiles = readdirSync(prototypeIconsSource).filter((f) =>
-				f.endsWith('.svg'),
-			);
+			const protoFiles = readdirSync(prototypeIconsSource).filter((f) => f.endsWith('.svg'));
 
 			if (protoFiles.length > 0) {
 				for (const file of protoFiles) {

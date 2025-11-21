@@ -91,8 +91,7 @@ export function PrototypeSelector({
 			// Build rich label with status indicators
 			// 📍 = Local only (never shared, no PR)
 			// 🌐 = Deployed (PR exists, live on GitHub Pages)
-			const statusIcon =
-				prototype.status === api.PrototypeStatus.Deployed ? '🌐 ' : '📍 ';
+			const statusIcon = prototype.status === api.PrototypeStatus.Deployed ? '🌐 ' : '📍 ';
 			const wipBadge = prototype.hasWipCommit ? ' [WIP]' : '';
 			const currentIndicator = prototype.isCurrent ? ' ✓' : '';
 
@@ -114,8 +113,7 @@ export function PrototypeSelector({
 		const current = prototypes.find((p) => p.isCurrent);
 		if (current) {
 			// Add status icon to current selection
-			const statusIcon =
-				current.status === api.PrototypeStatus.Deployed ? '🌐 ' : '📍 ';
+			const statusIcon = current.status === api.PrototypeStatus.Deployed ? '🌐 ' : '📍 ';
 			const wipBadge = current.hasWipCommit ? ' [WIP]' : '';
 			return `${statusIcon}${current.name}${wipBadge}`;
 		}
@@ -162,8 +160,7 @@ export function PrototypeSelector({
 			{/* Detached HEAD warning - only show when not loading */}
 			{!isLoading && isInDetachedHead && (
 				<Alert title="Detached HEAD State" severity="warning">
-					You are not on any branch. Checkout a branch before creating or
-					managing prototypes.
+					You are not on any branch. Checkout a branch before creating or managing prototypes.
 				</Alert>
 			)}
 
@@ -276,12 +273,7 @@ export function PrototypeSelector({
 									<Menu.Divider />
 
 									{/* Destructive Actions */}
-									<Menu.Item
-										label="Delete"
-										icon="trash-alt"
-										onClick={onDelete}
-										destructive
-									/>
+									<Menu.Item label="Delete" icon="trash-alt" onClick={onDelete} destructive />
 								</Menu>
 							}
 						>
@@ -298,34 +290,31 @@ export function PrototypeSelector({
 					)}
 
 					{/* On non-prototype branch: show menu with convert option */}
-					{!isLoading &&
-						!isOnMainBranch &&
-						!currentPrototype &&
-						!isInDetachedHead && (
-							<Dropdown
-								placement="bottom-end"
-								overlay={
-									<Menu>
-										<Menu.Item
-											label="Convert to prototype"
-											icon="exchange-alt"
-											onClick={onConvertToPrototype}
-										/>
-									</Menu>
-								}
-							>
-								<ToolbarButton
-									// className={styles.moreActionsButton}
-									name="ellipsis-v"
-									tooltip="More actions"
-									aria-label="More actions"
-									iconOnly
-									iconSize="sm"
-									icon="ellipsis-v"
-									variant="canvas"
-								/>
-							</Dropdown>
-						)}
+					{!isLoading && !isOnMainBranch && !currentPrototype && !isInDetachedHead && (
+						<Dropdown
+							placement="bottom-end"
+							overlay={
+								<Menu>
+									<Menu.Item
+										label="Convert to prototype"
+										icon="exchange-alt"
+										onClick={onConvertToPrototype}
+									/>
+								</Menu>
+							}
+						>
+							<ToolbarButton
+								// className={styles.moreActionsButton}
+								name="ellipsis-v"
+								tooltip="More actions"
+								aria-label="More actions"
+								iconOnly
+								iconSize="sm"
+								icon="ellipsis-v"
+								variant="canvas"
+							/>
+						</Dropdown>
+					)}
 				</ButtonGroup>
 
 				{/* Temporarily hidden - to be relocated */}

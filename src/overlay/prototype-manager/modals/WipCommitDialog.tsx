@@ -86,16 +86,10 @@ export function WipCommitDialog({
 		(wipOption === WipOption.WriteMessage && commitMessage.trim().length > 0);
 
 	return (
-		<Modal
-			title="Uncommitted Work"
-			isOpen
-			onDismiss={onDismiss}
-			className={styles.modalContent}
-		>
+		<Modal title="Uncommitted Work" isOpen onDismiss={onDismiss} className={styles.modalContent}>
 			<Stack direction="column" gap={2}>
 				<Alert title="WIP Commit Detected" severity="info">
-					You have uncommitted work saved as a WIP commit. How would you like to
-					proceed?
+					You have uncommitted work saved as a WIP commit. How would you like to proceed?
 				</Alert>
 
 				<div className={styles.radioGroup}>
@@ -108,10 +102,7 @@ export function WipCommitDialog({
 				</div>
 
 				{wipOption === WipOption.WriteMessage && (
-					<Field
-						label="Commit message"
-						description="Describe the changes you've made"
-					>
+					<Field label="Commit message" description="Describe the changes you've made">
 						<Input
 							value={commitMessage}
 							onChange={(e) => setCommitMessage(e.currentTarget.value)}
@@ -123,11 +114,7 @@ export function WipCommitDialog({
 				)}
 
 				<Stack justifyContent="flex-end">
-					<Button
-						variant="secondary"
-						onClick={onDismiss}
-						disabled={convertMutation.isPending}
-					>
+					<Button variant="secondary" onClick={onDismiss} disabled={convertMutation.isPending}>
 						Cancel
 					</Button>
 					<Button

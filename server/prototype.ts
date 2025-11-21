@@ -147,11 +147,7 @@ export class PrototypeOperations {
 		// Filter out nulls and sort by last modified
 		return prototypes
 			.filter((p): p is PrototypeInfo => p !== null)
-			.sort(
-				(a, b) =>
-					new Date(b.lastModified).getTime() -
-					new Date(a.lastModified).getTime(),
-			);
+			.sort((a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime());
 	}
 
 	/**
@@ -256,19 +252,17 @@ export class PrototypeOperations {
 				success: true,
 				newBranchName: newBranch,
 				isDeployed: true,
-				warning:
-					'Old branch and PR remain. Consider deleting if no longer needed.',
-			};
-		} else {
-			// Not deployed: simple rename
-			await this.git.branch(['-m', oldBranch, newBranch]);
-
-			return {
-				success: true,
-				newBranchName: newBranch,
-				isDeployed: false,
+				warning: 'Old branch and PR remain. Consider deleting if no longer needed.',
 			};
 		}
+		// Not deployed: simple rename
+		await this.git.branch(['-m', oldBranch, newBranch]);
+
+		return {
+			success: true,
+			newBranchName: newBranch,
+			isDeployed: false,
+		};
 	}
 
 	/**

@@ -57,9 +57,7 @@ router.post(
 
 		const repoInfo = getRepoInfoValue();
 		if (!repoInfo) {
-			res
-				.status(400)
-				.json({ valid: false, error: 'Repository info not available' });
+			res.status(400).json({ valid: false, error: 'Repository info not available' });
 			return;
 		}
 
@@ -131,10 +129,7 @@ router.post(
 		// If GITHUB_TOKEN wasn't found, add it at the end
 		if (!tokenUpdated) {
 			// Remove trailing empty lines, add token, then add final newline
-			while (
-				newLines.length > 0 &&
-				newLines[newLines.length - 1].trim() === ''
-			) {
+			while (newLines.length > 0 && newLines[newLines.length - 1].trim() === '') {
 				newLines.pop();
 			}
 			newLines.push(`GITHUB_TOKEN=${token}`);

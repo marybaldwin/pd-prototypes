@@ -93,6 +93,13 @@ export function SetupWizard() {
 		return url.toString();
 	})();
 
+	let buttonIcon: 'fa fa-spinner' | 'check' | 'save' = 'save';
+	if (isLoading) {
+		buttonIcon = 'fa fa-spinner';
+	} else if (isSuccess) {
+		buttonIcon = 'check';
+	}
+
 	return (
 		<Stack direction="column" gap={2}>
 			<Text color="secondary">
@@ -125,7 +132,7 @@ export function SetupWizard() {
 				</div>
 				<Button
 					ref={saveButtonRef}
-					icon={isLoading ? 'fa fa-spinner' : isSuccess ? 'check' : 'save'}
+					icon={buttonIcon}
 					size="md"
 					variant="primary"
 					tooltip={isSuccess ? 'Token saved!' : 'Save token'}

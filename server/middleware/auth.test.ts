@@ -4,12 +4,7 @@ import * as config from '../config.js';
 import type { GitOperations } from '../git.js';
 import type { GitHubOperations } from '../github.js';
 import type { PrototypeOperations } from '../prototype.js';
-import {
-	requireAuth,
-	requireGit,
-	requireGitHub,
-	requirePrototype,
-} from './auth.js';
+import { requireAuth, requireGit, requireGitHub, requirePrototype } from './auth.js';
 
 // Mock the config module
 vi.mock('../config.js', () => ({
@@ -62,9 +57,7 @@ describe('Auth Middleware', () => {
 	describe('requireGitHub', () => {
 		it('should attach github to request and call next when available', () => {
 			const mockGitHub: Partial<GitHubOperations> = { getUser: vi.fn() };
-			vi.mocked(config.getGitHubOps).mockReturnValue(
-				mockGitHub as GitHubOperations,
-			);
+			vi.mocked(config.getGitHubOps).mockReturnValue(mockGitHub as GitHubOperations);
 
 			requireGitHub(mockReq, mockRes, mockNext);
 
@@ -113,9 +106,7 @@ describe('Auth Middleware', () => {
 				listPrototypes: vi.fn(),
 			};
 			const mockGit: Partial<GitOperations> = { autoSaveWork: vi.fn() };
-			vi.mocked(config.getPrototypeOps).mockReturnValue(
-				mockPrototype as PrototypeOperations,
-			);
+			vi.mocked(config.getPrototypeOps).mockReturnValue(mockPrototype as PrototypeOperations);
 			vi.mocked(config.getGitOps).mockReturnValue(mockGit as GitOperations);
 
 			requirePrototype(mockReq, mockRes, mockNext);
@@ -137,9 +128,7 @@ describe('Auth Middleware', () => {
 		});
 
 		it('should return 401 when git ops not available', () => {
-			vi.mocked(config.getPrototypeOps).mockReturnValue(
-				{} as PrototypeOperations,
-			);
+			vi.mocked(config.getPrototypeOps).mockReturnValue({} as PrototypeOperations);
 			vi.mocked(config.getGitOps).mockReturnValue(null);
 
 			requirePrototype(mockReq, mockRes, mockNext);

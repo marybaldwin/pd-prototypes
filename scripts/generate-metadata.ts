@@ -56,8 +56,7 @@ const info = getPrototypeInfo();
 const metadata: PrototypeMetadata = {
 	name: info.name,
 	buildTime: new Date().toISOString(),
-	branch:
-		process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || undefined,
+	branch: process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF_NAME || undefined,
 	username: info.username,
 };
 

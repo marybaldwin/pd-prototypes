@@ -19,12 +19,8 @@ function checkPrerequisites(): void {
 	const minVersion = 24;
 
 	if (majorVersion < minVersion) {
-		console.error(
-			`\n❌ Node.js ${minVersion}+ required, but you have ${nodeVersion}`,
-		);
-		console.log(
-			'📦 Recommended: Install Volta for automatic version management',
-		);
+		console.error(`\n❌ Node.js ${minVersion}+ required, but you have ${nodeVersion}`);
+		console.log('📦 Recommended: Install Volta for automatic version management');
 		console.log('   curl https://get.volta.sh | bash');
 		console.log('   Then restart your terminal and try again.\n');
 		hasErrors = true;
@@ -71,9 +67,7 @@ function main(): boolean {
 	const current = fileHash(lockPath);
 
 	if (!existsSync(cacheDir)) mkdirSync(cacheDir, { recursive: true });
-	const previous = existsSync(hashFile)
-		? readFileSync(hashFile, 'utf8').trim()
-		: '';
+	const previous = existsSync(hashFile) ? readFileSync(hashFile, 'utf8').trim() : '';
 
 	const needsInstall = !existsSync(nodeModules) || previous !== current;
 
