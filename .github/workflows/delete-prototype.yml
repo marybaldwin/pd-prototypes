@@ -55,19 +55,15 @@ jobs:
       
       - name: Extract username from branch
         run: |
-          # Support new format: {username}__{prototype-name}
-          if [[ "$BRANCH" =~ ^(.+)__(.+)$ ]]; then
-            USERNAME="${BASH_REMATCH[1]}"
-            PROTOTYPE="${BASH_REMATCH[2]}"
-          # Support legacy format: {username}-prototype-{prototype-name}
-          elif [[ "$BRANCH" =~ ^(.+)-prototype-(.+)$ ]]; then
+          # Parse p/{username}/{prototype-name}
+          if [[ "$BRANCH" =~ ^p/([^/]+)/(.+)$ ]]; then
             USERNAME="${BASH_REMATCH[1]}"
             PROTOTYPE="${BASH_REMATCH[2]}"
           else
             printf '%s\n\n%s\n%s' \
               "❌ **Invalid branch format**" \
               "Branch: \`$BRANCH\`" \
-              "Expected: \`{username}__{prototype}\` or \`{username}-prototype-{prototype}\`" \
+              "Expected: \`p/{username}/{prototype}\`" \
               | GH_TOKEN="${{ secrets.GITHUB_TOKEN }}" gh api repos/"$GITHUB_REPOSITORY"/issues/"$PR_NUMBER"/comments --input -
             exit 1
           fi
