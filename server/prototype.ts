@@ -301,20 +301,11 @@ export class PrototypeOperations {
 
 		let closedPR: number | undefined;
 
-		// For published prototypes, do full cleanup
+		// For published prototypes, trigger GitHub Actions workflow for full cleanup
+		// The workflow will: close PR, delete from gh-pages, delete remote branch, regenerate user index
 		if (prInfo) {
-			// Post "/delete" comment to trigger GitHub Actions cleanup
+			// Post "/delete" comment to trigger GitHub Actions cleanup workflow
 			await this.githubOps.commentOnPR(prInfo.number, '/delete');
-
-			// Close PR with descriptive comment
-			await this.githubOps.closePR(
-				prInfo.number,
-				'Prototype deleted by owner. GitHub Pages cleanup in progress.',
-			);
-
-			// Delete remote branch
-			await this.githubOps.deleteRemoteBranch(branchName);
-
 			closedPR = prInfo.number;
 		}
 
