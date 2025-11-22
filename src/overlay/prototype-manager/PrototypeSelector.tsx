@@ -13,6 +13,8 @@ import {
 } from '@grafana/ui';
 import { useMemo } from 'react';
 import * as api from '../api';
+import { PrototypeActionsMenu } from './components/PrototypeActionsMenu';
+import { getPrototypeName } from './utils/prototypeName';
 
 interface PrototypeSelectorProps {
 	prototypes: api.PrototypeInfo[];
@@ -23,10 +25,11 @@ interface PrototypeSelectorProps {
 	onCreate: () => void;
 	onCreateFromMain?: () => void;
 	onConvertToPrototype?: () => void;
-	onShare?: () => void;
+	onPublish?: () => void;
 	onRename?: () => void;
 	onDelete?: () => void;
 	isLoading?: boolean;
+	isPublishing?: boolean;
 }
 
 function formatTimeAgo(dateStr: string): string {
@@ -54,12 +57,6 @@ const getStyles = (_theme: GrafanaTheme2) => ({
 	tooltipContent: css({
 		maxWidth: 250,
 	}),
-	// moreActionsButton: css({
-	//   width: 24,
-	//   padding: 0,
-	//   margin: 0,
-	//   justifyContent: 'center',
-	// })
 });
 
 export function PrototypeSelector({
@@ -71,10 +68,11 @@ export function PrototypeSelector({
 	onCreate,
 	onCreateFromMain,
 	onConvertToPrototype,
-	onShare,
+	onPublish,
 	onRename,
 	onDelete,
 	isLoading = false,
+	isPublishing = false,
 }: PrototypeSelectorProps) {
 	const _styles = useStyles2(getStyles);
 
@@ -89,7 +87,7 @@ export function PrototypeSelector({
 		// Add prototypes sorted by last modified
 		prototypes.forEach((prototype) => {
 			// Build rich label with status indicators
-			// 📍 = Local only (never shared, no PR)
+			// 📍 = Local only (never published, no PR)
 			// 🌐 = Deployed (PR exists, live on GitHub Pages)
 			const statusIcon = prototype.status === api.PrototypeStatus.Deployed ? '🌐 ' : '📍 ';
 			const wipBadge = prototype.hasWipCommit ? ' [WIP]' : '';
@@ -117,9 +115,8 @@ export function PrototypeSelector({
 			const wipBadge = current.hasWipCommit ? ' [WIP]' : '';
 			return `${statusIcon}${current.name}${wipBadge}`;
 		}
-		// Fallback: extract name from branch (e.g., "matt__real-mvp" -> "real-mvp")
-		const parts = currentBranch.split('__');
-		return parts.length > 1 ? parts.slice(1).join('__') : currentBranch;
+		// Fallback: extract name from branch
+		return getPrototypeName(currentBranch);
 	}, [currentBranch, isOnMainBranch, hasUncommittedChanges, prototypes]);
 
 	// Check if we're in detached HEAD state
@@ -127,33 +124,20 @@ export function PrototypeSelector({
 		return isDetachedHead(currentBranch);
 	}, [currentBranch]);
 
-	// Check if we're on a non-prototype branch
-	const isOnNonPrototypeBranch = useMemo(() => {
-		if (isOnMainBranch || isInDetachedHead) return false;
-		const current = prototypes.find((p) => p.isCurrent);
-		return !current;
-	}, [isOnMainBranch, isInDetachedHead, prototypes]);
-
-	// Determine tooltip message
-	const _tooltipMessage = useMemo(() => {
-		if (isOnMainBranch && hasUncommittedChanges) {
-			return "You have uncommitted changes. Use 'Save As New' to create a prototype.";
-		}
-		if (isOnMainBranch && !hasUncommittedChanges) {
-			return 'Create a new prototype or switch to an existing one to access Share, Rename, and Delete actions.';
-		}
-		if (isOnNonPrototypeBranch) {
-			return "You're on a non-prototype branch. Switch to a prototype to access Share, Rename, and Delete actions.";
-		}
-		return null;
-	}, [isOnMainBranch, hasUncommittedChanges, isOnNonPrototypeBranch]);
-
 	const placeholder = useMemo(() => {
 		if (isLoading) {
 			return 'Loading prototypes...';
 		}
 		return currentDisplay || 'Select or type prototype name...';
 	}, [isLoading, currentDisplay]);
+
+	// Determine create button tooltip
+	const createButtonTooltip = useMemo(() => {
+		if (isOnMainBranch && hasUncommittedChanges) {
+			return 'Save as new prototype';
+		}
+		return 'Create new prototype';
+	}, [isOnMainBranch, hasUncommittedChanges]);
 
 	return (
 		<Stack direction="column" gap={1.5}>
@@ -172,6 +156,7 @@ export function PrototypeSelector({
 					placeholder={placeholder}
 					aria-label="Select prototype"
 					width={35}
+					value={null}
 				/>
 				<ButtonGroup>
 					{/* While loading: show spinner button */}
@@ -193,9 +178,9 @@ export function PrototypeSelector({
 					{!isLoading && isOnMainBranch && (
 						<ToolbarButton
 							name="plus"
-							tooltip="Create new prototype"
+							tooltip={createButtonTooltip}
 							onClick={onCreate}
-							aria-label="Create new prototype"
+							aria-label={createButtonTooltip}
 							iconOnly
 							iconSize="sm"
 							icon="plus"
@@ -208,73 +193,15 @@ export function PrototypeSelector({
 						<Dropdown
 							placement="bottom-end"
 							overlay={
-								<Menu>
-									{/* Creation Actions */}
-									<Menu.Item
-										label="New"
-										icon="plus"
-										childItems={[
-											<Menu.Item
-												key="from-scratch"
-												label="From scratch"
-												icon="file-blank"
-												onClick={onCreateFromMain}
-											/>,
-											<Menu.Item
-												key="from-here"
-												label="From here"
-												icon="code-branch"
-												onClick={onCreate}
-											/>,
-										]}
-									/>
-
-									<Menu.Divider />
-
-									{/* Primary Action: Publish */}
-									<Menu.Item label="Publish" icon="rocket" onClick={onShare} />
-
-									{currentPrototype.status === api.PrototypeStatus.Deployed &&
-										currentPrototype.prInfo && (
-											<>
-												<Menu.Divider />
-
-												{/* View Actions */}
-												<Menu.Item
-													label="View PR"
-													icon="github"
-													onClick={() =>
-														window.open(
-															currentPrototype.prInfo?.url,
-															'_blank',
-															'noopener,noreferrer',
-														)
-													}
-												/>
-												<Menu.Item
-													label="View published"
-													icon="globe"
-													onClick={() =>
-														window.open(
-															currentPrototype.prInfo?.previewUrl,
-															'_blank',
-															'noopener,noreferrer',
-														)
-													}
-												/>
-											</>
-										)}
-
-									<Menu.Divider />
-
-									{/* Management Actions */}
-									<Menu.Item label="Rename" icon="edit" onClick={onRename} />
-
-									<Menu.Divider />
-
-									{/* Destructive Actions */}
-									<Menu.Item label="Delete" icon="trash-alt" onClick={onDelete} destructive />
-								</Menu>
+								<PrototypeActionsMenu
+									prototype={currentPrototype}
+									isPublishing={isPublishing}
+									onPublish={onPublish}
+									onRename={onRename}
+									onDelete={onDelete}
+									onCreate={onCreate}
+									onCreateFromMain={onCreateFromMain}
+								/>
 							}
 						>
 							<ToolbarButton
@@ -316,17 +243,6 @@ export function PrototypeSelector({
 						</Dropdown>
 					)}
 				</ButtonGroup>
-
-				{/* Temporarily hidden - to be relocated */}
-				{/* {tooltipMessage && (
-          <Tooltip content={<div className={styles.tooltipContent}>{tooltipMessage}</div>}>
-            <Icon 
-              name="info-circle" 
-              size="sm" 
-              aria-label={tooltipMessage}
-            />
-          </Tooltip>
-        )} */}
 			</Stack>
 		</Stack>
 	);

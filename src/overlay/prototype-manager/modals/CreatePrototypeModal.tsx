@@ -1,48 +1,25 @@
-import { css } from '@emotion/css';
-import type { GrafanaTheme2 } from '@grafana/data';
-import { Alert, Button, Field, Icon, Input, Modal, Stack, Text, useStyles2 } from '@grafana/ui';
+import { Button, Modal, Stack, Text, useStyles2 } from '@grafana/ui';
 import { useMutation } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import * as api from '../../api';
+import { TruncatedText } from '../components/TruncatedText';
+import { getPrototypeName } from '../utils/prototypeName';
+import { getCommonModalStyles } from './modalConstants';
+import { PrototypeNameField } from './PrototypeNameField';
 
-const getStyles = (theme: GrafanaTheme2) => ({
-	modalContent: css({
-		width: 450,
-	}),
-	fieldWrapper: css({
-		position: 'relative',
-	}),
-	errorMessage: css({
-		position: 'absolute',
-		top: -4,
-		right: 0,
-	}),
-	errorIcon: css({
-		color: theme.colors.error.text,
-	}),
-	successIcon: css({
-		color: theme.colors.success.text,
-	}),
-	labelWithHint: css({
-		display: 'flex',
-		alignItems: 'baseline',
-		gap: theme.spacing(1),
-		fontSize: theme.typography.bodySmall.fontSize,
-		fontWeight: theme.typography.fontWeightMedium,
-		marginBottom: theme.spacing(0.5),
-	}),
-	labelHint: css({
-		fontSize: theme.typography.bodySmall.fontSize,
-		color: theme.colors.text.secondary,
-		fontWeight: theme.typography.fontWeightRegular,
-	}),
-});
+const getStyles = getCommonModalStyles;
+
+export enum CreatePrototypeMode {
+	FromScratch = 'from-scratch',
+	FromHere = 'from-here',
+}
 
 interface CreatePrototypeModalProps {
 	isOnMainBranch: boolean;
 	hasUncommittedChanges: boolean;
 	currentBranch: string;
-	mode?: 'from-scratch' | 'from-here';
+	mode?: CreatePrototypeMode;
 	onDismiss: () => void;
 	onSuccess: () => void;
 }
@@ -51,89 +28,17 @@ export function CreatePrototypeModal({
 	isOnMainBranch,
 	hasUncommittedChanges,
 	currentBranch,
-	mode = 'from-here',
+	mode = CreatePrototypeMode.FromHere,
 	onDismiss,
 	onSuccess,
 }: CreatePrototypeModalProps) {
 	const styles = useStyles2(getStyles);
-	const inputRef = useRef<HTMLInputElement>(null);
 	const [name, setName] = useState('');
-	const [validationError, setValidationError] = useState('');
-	const [validationSuccess, setValidationSuccess] = useState(false);
-	const [isValidating, setIsValidating] = useState(false);
-	const [isTyping, setIsTyping] = useState(false);
-
-	// Focus input when modal opens
-	useEffect(() => {
-		setTimeout(() => {
-			inputRef.current?.focus();
-		}, 100);
-	}, []);
-
-	// Validate name format
-	const validateNameFormat = useCallback((value: string): boolean => {
-		if (value.length < 2) {
-			setValidationError('Name must be at least 2 characters');
-			return false;
-		}
-
-		if (value.length > 60) {
-			setValidationError('Name must be 60 characters or less');
-			return false;
-		}
-
-		if (!/^[a-z0-9_-]+$/.test(value)) {
-			setValidationError('Use only lowercase letters, numbers, hyphens, and underscores');
-			return false;
-		}
-
-		return true;
-	}, []);
-
-	// Check if name is available (debounced)
-	useEffect(() => {
-		if (!name || name.length < 2) {
-			setValidationError('');
-			setValidationSuccess(false);
-			setIsTyping(false);
-			return;
-		}
-
-		if (!validateNameFormat(name)) {
-			setValidationSuccess(false);
-			setIsTyping(false);
-			return;
-		}
-
-		// Show typing indicator immediately
-		setIsTyping(true);
-
-		const timer = setTimeout(async () => {
-			setIsTyping(false);
-			setIsValidating(true);
-			try {
-				const result = await api.validatePrototype(name);
-				if (result.exists) {
-					setValidationError('A prototype with this name already exists');
-					setValidationSuccess(false);
-				} else {
-					setValidationError('');
-					setValidationSuccess(true);
-				}
-			} catch (_error) {
-				setValidationError('Failed to validate name');
-				setValidationSuccess(false);
-			} finally {
-				setIsValidating(false);
-			}
-		}, 500);
-
-		return () => clearTimeout(timer);
-	}, [name, validateNameFormat]);
+	const [isNameValid, setIsNameValid] = useState(false);
 
 	const createMutation = useMutation({
 		mutationFn: async (prototypeName: string) => {
-			const fromBranch = mode === 'from-scratch' ? 'main' : currentBranch;
+			const fromBranch = mode === CreatePrototypeMode.FromScratch ? 'main' : currentBranch;
 			return api.createPrototype({
 				name: prototypeName,
 				fromBranch,
@@ -141,121 +46,93 @@ export function CreatePrototypeModal({
 			});
 		},
 		onSuccess: () => {
+			toast.success('Prototype created successfully');
 			onSuccess();
 		},
 		onError: (error: Error) => {
-			setValidationError(error.message);
+			toast.error(`Failed to create prototype: ${error.message}`);
 		},
 	});
 
-	const handleNameChange = (value: string) => {
-		// Normalize to kebab-case (only a-z, 0-9, and -)
-		const normalized = value
-			.toLowerCase()
-			.replace(/[^a-z0-9-]/g, '')
-			.replace(/-+/g, '-')
-			.replace(/^-+/, '');
-		setName(normalized);
-	};
-
 	const handleCreate = () => {
-		if (!name || !validationSuccess || createMutation.isPending) {
+		if (!name || !isNameValid || createMutation.isPending) {
 			return;
 		}
 		createMutation.mutate(name);
 	};
 
 	const handleKeyDown = (e: React.KeyboardEvent) => {
-		if (e.key === 'Enter' && validationSuccess && !createMutation.isPending) {
+		if (e.key === 'Enter' && isNameValid && !createMutation.isPending) {
 			handleCreate();
 		}
 	};
 
-	const buttonLabel = isOnMainBranch && hasUncommittedChanges ? 'Save As New' : 'Create';
+	const buttonLabel = isOnMainBranch && hasUncommittedChanges ? 'Save as new' : 'Create';
 
-	// Determine input suffix icon
-	const getSuffix = () => {
-		if (isTyping || isValidating) {
-			return <Icon name="fa fa-spinner" />;
+	// Determine button icon (carry through from menu)
+	const getButtonIcon = () => {
+		if (createMutation.isPending) {
+			return 'fa fa-spinner';
 		}
-		if (validationSuccess) {
-			return <Icon name="check" className={styles.successIcon} title="Name is available" />;
+		if (mode === CreatePrototypeMode.FromScratch) {
+			return 'file-blank';
 		}
-		if (validationError) {
-			return (
-				<Icon name="exclamation-triangle" className={styles.errorIcon} title={validationError} />
-			);
+		if (!isOnMainBranch) {
+			return 'code-branch'; // From current prototype
 		}
-		return undefined;
+		return undefined; // Default for main branch
 	};
 
-	const modalTitle =
-		mode === 'from-scratch'
-			? 'Create new prototype from scratch'
-			: 'Create new prototype from here';
-
-	let ariaDescribedBy: string | undefined;
-	if (validationError) {
-		ariaDescribedBy = 'name-error';
-	} else if (validationSuccess) {
-		ariaDescribedBy = 'name-success';
+	let modalTitle: string;
+	if (mode === CreatePrototypeMode.FromScratch) {
+		modalTitle = 'Create brand new prototype';
+	} else if (isOnMainBranch && hasUncommittedChanges) {
+		modalTitle = 'Save as new prototype';
+	} else if (isOnMainBranch) {
+		modalTitle = 'Create new prototype';
+	} else {
+		modalTitle = 'Create from current prototype';
 	}
 
 	return (
 		<Modal title={modalTitle} isOpen onDismiss={onDismiss} className={styles.modalContent}>
 			<Stack direction="column" gap={2}>
-				{mode === 'from-here' && (
-					<Alert title="Branching from Current" severity="info">
-						New prototype will be created from <strong>{currentBranch}</strong>
-						{hasUncommittedChanges && ', including your uncommitted changes'}.
-					</Alert>
-				)}
-
-				{mode === 'from-scratch' && hasUncommittedChanges && (
-					<Alert title="Save Current Work" severity="info">
-						Your uncommitted changes will be saved before creating the new prototype from main.
-					</Alert>
-				)}
-
-				<div className={styles.fieldWrapper}>
-					<Field
-						label={
-							<div className={styles.labelWithHint}>
-								<span>Prototype name</span>
-								<span className={styles.labelHint}>(kebab-case)</span>
-							</div>
-						}
-						invalid={!!validationError}
-					>
-						<Input
-							ref={inputRef}
-							value={name}
-							onChange={(e) => handleNameChange(e.currentTarget.value)}
-							onKeyDown={handleKeyDown}
-							placeholder="my-prototype"
-							disabled={createMutation.isPending}
-							suffix={getSuffix()}
-							spellCheck={false}
-							aria-required="true"
-							aria-invalid={!!validationError}
-							aria-describedby={ariaDescribedBy}
+				{mode === CreatePrototypeMode.FromHere && !isOnMainBranch && (
+					<Text color="secondary">
+						Create a new prototype from the current state of{' '}
+						<TruncatedText
+							text={getPrototypeName(currentBranch)}
+							className={styles.prototypeName}
 						/>
-					</Field>
+						.{hasUncommittedChanges && ' Your WIP changes will be saved.'}
+					</Text>
+				)}
 
-					{validationError && !isValidating && validationError.includes('already exists') && (
-						<div className={styles.errorMessage}>
-							<Text
-								variant="bodySmall"
-								color="error"
-								id="name-error"
-								role="alert"
-								aria-live="assertive"
-							>
-								Name already exists
-							</Text>
-						</div>
-					)}
-				</div>
+				{mode === CreatePrototypeMode.FromHere && isOnMainBranch && !hasUncommittedChanges && (
+					<Text color="secondary">Create a new prototype to get started.</Text>
+				)}
+
+				{mode === CreatePrototypeMode.FromHere && isOnMainBranch && hasUncommittedChanges && (
+					<Text color="secondary">Save your changes as a new prototype.</Text>
+				)}
+
+				{mode === CreatePrototypeMode.FromScratch && !hasUncommittedChanges && (
+					<Text color="secondary">Create a brand new prototype.</Text>
+				)}
+
+				{mode === CreatePrototypeMode.FromScratch && hasUncommittedChanges && (
+					<Text color="secondary">
+						Create a brand new prototype. Your WIP changes will be saved.
+					</Text>
+				)}
+
+				<PrototypeNameField
+					value={name}
+					onChange={setName}
+					onValidationChange={setIsNameValid}
+					onKeyDown={handleKeyDown}
+					disabled={createMutation.isPending}
+				/>
 
 				<Stack justifyContent="flex-end">
 					<Button variant="secondary" onClick={onDismiss} disabled={createMutation.isPending}>
@@ -264,8 +141,8 @@ export function CreatePrototypeModal({
 					<Button
 						variant="primary"
 						onClick={handleCreate}
-						disabled={!validationSuccess || createMutation.isPending || isValidating}
-						icon={createMutation.isPending ? 'fa fa-spinner' : undefined}
+						disabled={!isNameValid || createMutation.isPending}
+						icon={getButtonIcon()}
 					>
 						{createMutation.isPending ? 'Creating...' : buttonLabel}
 					</Button>

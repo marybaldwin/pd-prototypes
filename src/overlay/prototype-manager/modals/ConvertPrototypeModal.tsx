@@ -1,34 +1,14 @@
-import { css } from '@emotion/css';
-import type { GrafanaTheme2 } from '@grafana/data';
-import { Alert, Button, Field, Input, Modal, Stack, useStyles2 } from '@grafana/ui';
+import { Button, Modal, Stack, Text, useStyles2 } from '@grafana/ui';
 import { useMutation } from '@tanstack/react-query';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import * as api from '../../api';
+import { TruncatedText } from '../components/TruncatedText';
+import { getPrototypeName } from '../utils/prototypeName';
+import { getCommonModalStyles } from './modalConstants';
+import { PrototypeNameField } from './PrototypeNameField';
 
-const getStyles = (theme: GrafanaTheme2) => ({
-	modalContent: css({
-		minWidth: 450,
-	}),
-	currentBranch: css({
-		fontWeight: 500,
-		color: theme.colors.text.primary,
-	}),
-	validationSuccess: css({
-		color: theme.colors.success.text,
-		fontSize: theme.typography.bodySmall.fontSize,
-		marginTop: theme.spacing(0.5),
-	}),
-	validationError: css({
-		color: theme.colors.error.text,
-		fontSize: theme.typography.bodySmall.fontSize,
-		marginTop: theme.spacing(0.5),
-	}),
-	infoText: css({
-		color: theme.colors.text.secondary,
-		fontSize: theme.typography.bodySmall.fontSize,
-		marginTop: theme.spacing(0.5),
-	}),
-});
+const getStyles = getCommonModalStyles;
 
 interface ConvertPrototypeModalProps {
 	currentBranch: string;
@@ -45,79 +25,7 @@ export function ConvertPrototypeModal({
 }: ConvertPrototypeModalProps) {
 	const styles = useStyles2(getStyles);
 	const [name, setName] = useState('');
-	const [validationError, setValidationError] = useState('');
-	const [validationSuccess, setValidationSuccess] = useState(false);
-	const [isValidating, setIsValidating] = useState(false);
-	const [isTyping, setIsTyping] = useState(false);
-	const inputRef = useRef<HTMLInputElement>(null);
-
-	// Auto-focus input on mount
-	useEffect(() => {
-		setTimeout(() => {
-			inputRef.current?.focus();
-		}, 100);
-	}, []);
-
-	// Validate name format
-	const validateNameFormat = useCallback((value: string): boolean => {
-		if (value.length < 2) {
-			setValidationError('Name must be at least 2 characters');
-			return false;
-		}
-
-		if (value.length > 60) {
-			setValidationError('Name must be 60 characters or less');
-			return false;
-		}
-
-		if (!/^[a-z0-9_-]+$/.test(value)) {
-			setValidationError('Use only lowercase letters, numbers, hyphens, and underscores');
-			return false;
-		}
-
-		return true;
-	}, []);
-
-	// Check if name is available (debounced)
-	useEffect(() => {
-		if (!name || name.length < 2) {
-			setValidationError('');
-			setValidationSuccess(false);
-			setIsTyping(false);
-			return;
-		}
-
-		if (!validateNameFormat(name)) {
-			setValidationSuccess(false);
-			setIsTyping(false);
-			return;
-		}
-
-		// Show typing indicator immediately
-		setIsTyping(true);
-
-		const timer = setTimeout(async () => {
-			setIsTyping(false);
-			setIsValidating(true);
-			try {
-				const result = await api.validatePrototype(name);
-				if (result.exists) {
-					setValidationError('A prototype with this name already exists');
-					setValidationSuccess(false);
-				} else {
-					setValidationError('');
-					setValidationSuccess(true);
-				}
-			} catch (_error) {
-				setValidationError('Failed to validate name');
-				setValidationSuccess(false);
-			} finally {
-				setIsValidating(false);
-			}
-		}, 500);
-
-		return () => clearTimeout(timer);
-	}, [name, validateNameFormat]);
+	const [isNameValid, setIsNameValid] = useState(false);
 
 	const renameMutation = useMutation({
 		mutationFn: async (prototypeName: string) => {
@@ -127,50 +35,25 @@ export function ConvertPrototypeModal({
 			});
 		},
 		onSuccess: () => {
+			toast.success('Branch converted to prototype successfully');
 			onSuccess();
 		},
 		onError: (error: Error) => {
-			setValidationError(error.message);
+			toast.error(`Failed to convert branch: ${error.message}`);
 		},
 	});
 
-	const handleNameChange = (value: string) => {
-		// Normalize to kebab-case (only a-z, 0-9, -, and _)
-		const normalized = value
-			.toLowerCase()
-			.replace(/[^a-z0-9_-]/g, '')
-			.replace(/-+/g, '-')
-			.replace(/^-+/, '');
-		setName(normalized);
-	};
-
 	const handleConvert = () => {
-		if (!name || !validationSuccess || renameMutation.isPending) {
+		if (!name || !isNameValid || renameMutation.isPending) {
 			return;
 		}
 		renameMutation.mutate(name);
 	};
 
 	const handleKeyDown = (e: React.KeyboardEvent) => {
-		if (e.key === 'Enter' && validationSuccess && !renameMutation.isPending) {
+		if (e.key === 'Enter' && isNameValid && !renameMutation.isPending) {
 			handleConvert();
 		}
-	};
-
-	const getValidationMessage = () => {
-		if (isTyping) {
-			return <div className={styles.infoText}>...</div>;
-		}
-		if (isValidating) {
-			return <div className={styles.infoText}>Checking availability...</div>;
-		}
-		if (validationError) {
-			return <div className={styles.validationError}>{validationError}</div>;
-		}
-		if (validationSuccess) {
-			return <div className={styles.validationSuccess}>✓ Name is available</div>;
-		}
-		return undefined;
 	};
 
 	return (
@@ -181,34 +64,31 @@ export function ConvertPrototypeModal({
 			className={styles.modalContent}
 		>
 			<Stack direction="column" gap={2}>
-				<Alert title="Converting Branch" severity="info">
-					Your branch <strong className={styles.currentBranch}>{currentBranch}</strong> will be
-					renamed to follow the prototype naming convention.
-					{hasUncommittedChanges && ' Your uncommitted changes will be preserved.'}
-				</Alert>
+				<Text color="secondary">
+					Rename{' '}
+					<TruncatedText text={getPrototypeName(currentBranch)} className={styles.prototypeName} />{' '}
+					to follow the prototype naming convention.
+					{hasUncommittedChanges && ' Your WIP changes will be preserved.'}
+				</Text>
 
-				<Field label="Prototype name" required>
-					<Input
-						ref={inputRef}
-						value={name}
-						onChange={(e) => handleNameChange(e.currentTarget.value)}
-						onKeyDown={handleKeyDown}
-						placeholder="my-prototype"
-						autoFocus
-						invalid={!!validationError}
-						disabled={renameMutation.isPending}
-					/>
-				</Field>
-				{getValidationMessage()}
+				<PrototypeNameField
+					value={name}
+					onChange={setName}
+					onValidationChange={setIsNameValid}
+					onKeyDown={handleKeyDown}
+					disabled={renameMutation.isPending}
+					placeholder="my-prototype"
+				/>
 
-				<Stack direction="row" gap={1} justifyContent="flex-end">
+				<Stack justifyContent="flex-end">
 					<Button variant="secondary" onClick={onDismiss} disabled={renameMutation.isPending}>
 						Cancel
 					</Button>
 					<Button
 						variant="primary"
 						onClick={handleConvert}
-						disabled={!validationSuccess || renameMutation.isPending}
+						disabled={!isNameValid || renameMutation.isPending}
+						icon={renameMutation.isPending ? 'fa fa-spinner' : 'exchange-alt'}
 					>
 						{renameMutation.isPending ? 'Converting...' : 'Convert'}
 					</Button>

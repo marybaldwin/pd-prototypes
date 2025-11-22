@@ -45,10 +45,10 @@ router.get(
 );
 
 /**
- * Share prototype
+ * Publish prototype
  */
 router.post(
-	'/share',
+	'/publish',
 	requireGitAndGitHub,
 	asyncHandler(async (req: AuthenticatedRequest, res) => {
 		const { name } = req.body;
@@ -221,7 +221,6 @@ router.delete(
 	requirePrototype,
 	asyncHandler(async (req: AuthenticatedRequest, res) => {
 		const { name } = req.params;
-		const { deleteRemote } = req.query;
 
 		if (!name) {
 			res.status(400).json({ error: 'Prototype name is required' });
@@ -230,10 +229,7 @@ router.delete(
 
 		// biome-ignore lint/style/noNonNullAssertion: requirePrototype middleware guarantees this exists
 		const prototype = req.prototype!;
-		const result = await prototype.deletePrototype({
-			name,
-			deleteRemote: deleteRemote === 'true',
-		});
+		const result = await prototype.deletePrototype({ name });
 
 		res.json(result);
 	}),
