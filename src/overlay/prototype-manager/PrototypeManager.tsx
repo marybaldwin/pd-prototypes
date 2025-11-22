@@ -1,42 +1,62 @@
-import type { GrafanaTheme2 } from '@grafana/data';
-import { Alert, Stack, useStyles2, useTheme2 } from '@grafana/ui';
+import { Alert, Stack } from '@grafana/ui';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import * as api from '../api';
+import { useDebugContextOptional } from './__debug__';
+import { useDeploymentPolling } from './hooks/useDeploymentPolling';
+import { usePrototypeToasts } from './hooks/usePrototypeToasts';
 import { ConvertPrototypeModal } from './modals/ConvertPrototypeModal';
-import { CreatePrototypeModal } from './modals/CreatePrototypeModal';
+import { CreatePrototypeModal, CreatePrototypeMode } from './modals/CreatePrototypeModal';
 import { DeletePrototypeDialog } from './modals/DeletePrototypeDialog';
+import { PublishPrototypeModal } from './modals/PublishPrototypeModal';
 import { RenamePrototypeModal } from './modals/RenamePrototypeModal';
-import { SharePrototypeModal } from './modals/SharePrototypeModal';
-import { WipCommitDialog } from './modals/WipCommitDialog';
 import { PrototypeSelector } from './PrototypeSelector';
-
-const getStyles = (_theme: GrafanaTheme2) => ({
-	// Styles can be added here if needed
-});
 
 export enum ModalType {
 	Create = 'create',
 	Rename = 'rename',
 	Convert = 'convert',
 	Delete = 'delete',
-	Wip = 'wip',
-	Share = 'share',
+	Publish = 'publish',
 }
 
 interface PrototypeManagerProps {
-	onShared?: (result: api.ShareResult) => void;
+	onPublished?: (result: api.PublishResult) => void;
 }
 
-export function PrototypeManager({ onShared }: PrototypeManagerProps) {
-	const _styles = useStyles2(getStyles);
-	const _theme = useTheme2();
+export function PrototypeManager({ onPublished }: PrototypeManagerProps) {
 	const queryClient = useQueryClient();
+	const debugContext = useDebugContextOptional();
 
 	const [showingModal, setShowingModal] = useState<ModalType | null>(null);
 	const [selectedPrototype, setSelectedPrototype] = useState<api.PrototypeInfo | null>(null);
 	const [errorMessage, setErrorMessage] = useState<string | null>(null);
-	const [createMode, setCreateMode] = useState<'from-scratch' | 'from-here'>('from-here');
+	const [createMode, setCreateMode] = useState<CreatePrototypeMode>(CreatePrototypeMode.FromHere);
+	const [isPublishing, setIsPublishing] = useState(false);
+	const [_isDeleting, setIsDeleting] = useState(false);
+
+	// Custom hooks for toast and polling management
+	const toasts = usePrototypeToasts();
+	const { startPolling, stopPolling } = useDeploymentPolling();
+
+	// Sync debug context with API layer
+	useEffect(() => {
+		if (debugContext) {
+			api.setDebugContext({
+				enabled: debugContext.enabled,
+				prototypeListData: debugContext.prototypeListData,
+				componentState: debugContext.componentState,
+				errorMessage: debugContext.errorMessage,
+			});
+		}
+	}, [
+		debugContext?.enabled,
+		debugContext?.prototypeListData,
+		debugContext?.componentState,
+		debugContext?.errorMessage,
+		debugContext,
+	]);
 
 	// Check GitHub setup status
 	const { data: setupStatus } = useQuery({
@@ -50,6 +70,7 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
 		data: prototypeList,
 		isLoading: isLoadingPrototypes,
 		error: prototypeError,
+		refetch: refetchPrototypes,
 	} = useQuery({
 		queryKey: ['prototypes'],
 		queryFn: api.listPrototypes,
@@ -63,7 +84,7 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
 		onSuccess: (data) => {
 			// Show toast if auto-saved
 			if (data.autoSaved) {
-				console.log('Changes auto-saved');
+				toast.success('Changes auto-saved');
 			}
 
 			// Invalidate queries to refetch prototype list
@@ -71,6 +92,7 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
 			queryClient.invalidateQueries({ queryKey: ['prototypes'] });
 		},
 		onError: (error: Error) => {
+			toast.error(error.message);
 			setErrorMessage(error.message);
 		},
 	});
@@ -80,11 +102,12 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
 		mutationFn: api.autoSave,
 		onSuccess: (data) => {
 			if (data.wasAmended || data.commitHash) {
-				console.log('Changes saved');
+				toast.success('Changes saved');
 			}
 			queryClient.invalidateQueries({ queryKey: ['prototypes'] });
 		},
 		onError: (error: Error) => {
+			toast.error(`Failed to save: ${error.message}`);
 			setErrorMessage(error.message);
 		},
 	});
@@ -162,46 +185,72 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
 		}
 	};
 
-	const handleDeleteSuccess = () => {
+	const handleDeleteConfirm = async (prototype: api.PrototypeInfo) => {
 		setShowingModal(null);
 		setSelectedPrototype(null);
-		queryClient.invalidateQueries({ queryKey: ['prototypes'] });
-	};
+		setIsDeleting(true);
 
-	const handleShare = () => {
-		const current = prototypeList?.prototypes.find((p) => p.isCurrent);
-		if (!current) return;
+		toasts.showDeletingToast();
 
-		if (current.hasWipCommit) {
-			setSelectedPrototype(current);
-			setShowingModal(ModalType.Wip);
-		} else {
-			setSelectedPrototype(current);
-			setShowingModal(ModalType.Share);
+		try {
+			await api.deletePrototype(prototype.name);
+			const isPublished = prototype.status === api.PrototypeStatus.Deployed;
+			toasts.showDeleteSuccessToast(isPublished);
+			queryClient.invalidateQueries({ queryKey: ['prototypes'] });
+		} catch (error) {
+			toasts.showDeleteErrorToast(error, () => handleDeleteConfirm(prototype));
+		} finally {
+			setIsDeleting(false);
 		}
 	};
 
-	const handleWipResolved = () => {
-		setShowingModal(null);
-		const current = selectedPrototype;
-		setSelectedPrototype(null);
-
-		// After resolving WIP, proceed with share
+	const handlePublish = () => {
+		const current = prototypeList?.prototypes.find((p) => p.isCurrent);
 		if (current) {
 			setSelectedPrototype(current);
-			setShowingModal(ModalType.Share);
+			setShowingModal(ModalType.Publish);
 		}
 	};
 
-	const handleShareSuccess = (result: api.ShareResult) => {
+	const handlePublishConfirm = async (prototype: api.PrototypeInfo) => {
 		setShowingModal(null);
 		setSelectedPrototype(null);
-		queryClient.invalidateQueries({ queryKey: ['prototypes'] });
+		setIsPublishing(true);
 
-		if (onShared) {
-			onShared(result);
+		const isUpdate = prototype.status === api.PrototypeStatus.Deployed;
+		toasts.showPublishingToast();
+
+		try {
+			const result = await api.publishPrototype(prototype.name, isUpdate);
+			const successToastId = toasts.showPublishSuccessToast(result);
+
+			// Start polling for deployment status
+			startPolling(result.prNumber, result.prUrl, successToastId);
+
+			queryClient.invalidateQueries({ queryKey: ['prototypes'] });
+
+			if (onPublished) {
+				onPublished(result);
+			}
+		} catch (error) {
+			toasts.showPublishErrorToast(error, () => handlePublishConfirm(prototype));
+		} finally {
+			setIsPublishing(false);
 		}
 	};
+
+	// Handle prototype loading errors with persistent toast
+	useEffect(() => {
+		toasts.showErrorToast(refetchPrototypes, prototypeError);
+	}, [prototypeError, refetchPrototypes, toasts]);
+
+	// Cleanup: dismiss toasts and clear polling when component unmounts
+	useEffect(() => {
+		return () => {
+			toasts.dismissAll();
+			stopPolling();
+		};
+	}, [toasts, stopPolling]);
 
 	if (!setupStatus?.configured) {
 		return null;
@@ -209,12 +258,6 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
 
 	return (
 		<Stack direction="column" gap={2}>
-			{prototypeError && (
-				<Alert title="Failed to load prototypes" severity="error" role="alert">
-					{prototypeError instanceof Error ? prototypeError.message : 'An error occurred'}
-				</Alert>
-			)}
-
 			{errorMessage && (
 				<Alert
 					title="Error"
@@ -234,18 +277,19 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
 				hasUncommittedChanges={prototypeList?.hasUncommittedChanges || false}
 				onSelect={handleSelect}
 				onCreate={() => {
-					setCreateMode('from-here');
+					setCreateMode(CreatePrototypeMode.FromHere);
 					setShowingModal(ModalType.Create);
 				}}
 				onCreateFromMain={() => {
-					setCreateMode('from-scratch');
+					setCreateMode(CreatePrototypeMode.FromScratch);
 					setShowingModal(ModalType.Create);
 				}}
 				onConvertToPrototype={handleConvertToPrototype}
-				onShare={handleShare}
+				onPublish={handlePublish}
 				onRename={handleRename}
 				onDelete={handleDelete}
 				isLoading={isLoadingPrototypes || switchMutation.isPending}
+				isPublishing={isPublishing}
 			/>
 
 			{/* Modals */}
@@ -287,29 +331,18 @@ export function PrototypeManager({ onShared }: PrototypeManagerProps) {
 						setShowingModal(null);
 						setSelectedPrototype(null);
 					}}
-					onSuccess={handleDeleteSuccess}
+					onConfirm={() => handleDeleteConfirm(selectedPrototype)}
 				/>
 			)}
 
-			{showingModal === ModalType.Wip && selectedPrototype && (
-				<WipCommitDialog
+			{showingModal === ModalType.Publish && selectedPrototype && (
+				<PublishPrototypeModal
 					prototype={selectedPrototype}
 					onDismiss={() => {
 						setShowingModal(null);
 						setSelectedPrototype(null);
 					}}
-					onSuccess={handleWipResolved}
-				/>
-			)}
-
-			{showingModal === ModalType.Share && selectedPrototype && (
-				<SharePrototypeModal
-					prototype={selectedPrototype}
-					onDismiss={() => {
-						setShowingModal(null);
-						setSelectedPrototype(null);
-					}}
-					onSuccess={handleShareSuccess}
+					onConfirm={() => handlePublishConfirm(selectedPrototype)}
 				/>
 			)}
 		</Stack>
