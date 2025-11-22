@@ -4,6 +4,57 @@ const API_BASE = 'http://localhost:3200';
 // Re-export ComboboxOption for convenience
 export type { ComboboxOption } from '@grafana/ui';
 
+// =============================================================================
+// Enums
+// =============================================================================
+
+export enum ComponentState {
+	Normal = 'normal',
+	Loading = 'loading',
+	Error = 'error',
+}
+
+export enum DeploymentStatusState {
+	Pending = 'pending',
+	Building = 'building',
+	Success = 'success',
+	Failure = 'failure',
+}
+
+export enum MCPScope {
+	Project = 'project',
+	Global = 'global',
+}
+
+export enum MCPAgent {
+	Claude = 'claude',
+	Cursor = 'cursor',
+}
+
+// =============================================================================
+// Debug Mode Support
+// =============================================================================
+
+/**
+ * Global debug context accessor (set by DebugProvider)
+ * This allows API functions to check if debug mode is enabled without
+ * requiring React context in non-component code
+ */
+let debugContext: {
+	enabled: boolean;
+	prototypeListData: PrototypeListResponse | null;
+	componentState: ComponentState;
+	errorMessage: string;
+} | null = null;
+
+export function setDebugContext(context: typeof debugContext) {
+	debugContext = context;
+}
+
+export function getDebugContext() {
+	return debugContext;
+}
+
 export interface SetupStatus {
 	configured: boolean;
 	username?: string;
@@ -26,7 +77,7 @@ export interface ValidatePrototypeResult {
 	error?: string;
 }
 
-export interface ShareResult {
+export interface PublishResult {
 	success: boolean;
 	prUrl: string;
 	prNumber: number;
@@ -36,7 +87,7 @@ export interface ShareResult {
 }
 
 export interface DeploymentStatus {
-	status: 'pending' | 'building' | 'success' | 'failure';
+	status: DeploymentStatusState;
 	url?: string;
 }
 
@@ -51,8 +102,8 @@ export interface MCPServer {
 	connection: string;
 	connected: boolean;
 	status: string;
-	scope: 'project' | 'global';
-	agents: Array<'claude' | 'cursor'>;
+	scope: MCPScope;
+	agents: MCPAgent[];
 	tools: MCPTool[];
 	healthy: boolean; // true = actively connected, false = registered but connection failing
 }
@@ -104,21 +155,31 @@ export async function validatePrototype(name: string): Promise<ValidatePrototype
 	return res.json();
 }
 
-// Share prototype
-export async function sharePrototype(name: string, isUpdate?: boolean): Promise<ShareResult> {
-	const res = await fetch(`${API_BASE}/api/share`, {
+// Publish prototype
+export async function publishPrototype(name: string, isUpdate?: boolean): Promise<PublishResult> {
+	// Debug mode override
+	if (debugContext?.enabled) {
+		const { mockPublishPrototypeSuccess } = await import(
+			'./prototype-manager/__fixtures__/mockPrototypeData'
+		);
+		// Simulate async operation
+		await new Promise((resolve) => setTimeout(resolve, 1500));
+		return mockPublishPrototypeSuccess(isUpdate);
+	}
+
+	const res = await fetch(`${API_BASE}/api/publish`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
 		body: JSON.stringify({ name, isUpdate }),
 	});
 	if (!res.ok) {
 		const error = await res.json();
-		throw new Error(error.error || 'Failed to share prototype');
+		throw new Error(error.error || 'Failed to publish prototype');
 	}
 	return res.json();
 }
 
-// Check deployment status (poll this after sharing)
+// Check deployment status (poll this after publishing)
 export async function getDeploymentStatus(prNumber: number): Promise<DeploymentStatus> {
 	const res = await fetch(`${API_BASE}/api/deployment-status/${prNumber}`);
 	if (!res.ok) throw new Error('Failed to get deployment status');
@@ -136,7 +197,7 @@ export async function getMCPStatus(): Promise<MCPStatusResponse> {
 
 /**
  * Prototype deployment status
- * - Local: 📍 Never shared, no PR exists
+ * - Local: 📍 Never published, no PR exists
  * - Deployed: 🚀 PR exists, live on GitHub Pages
  * - OutOfSync: ⚠️ Local & remote diverged (future enhancement)
  */
@@ -158,6 +219,7 @@ export interface PrototypeInfo {
 	status: PrototypeStatus;
 	hasWipCommit: boolean;
 	isCurrent: boolean;
+	hasChangesToPublish: boolean;
 	lastModified: string;
 	createdAt: string;
 	prInfo?: {
@@ -232,6 +294,20 @@ export interface ConvertWipResponse {
 
 // List all prototypes
 export async function listPrototypes(): Promise<PrototypeListResponse> {
+	// Debug mode override
+	if (debugContext?.enabled && debugContext.prototypeListData) {
+		// Simulate loading state
+		if (debugContext.componentState === ComponentState.Loading) {
+			await new Promise((resolve) => setTimeout(resolve, 10000)); // Long delay to show loading
+		}
+		// Simulate error state
+		if (debugContext.componentState === ComponentState.Error) {
+			throw new Error(debugContext.errorMessage || 'Failed to list prototypes');
+		}
+		// Return mock data
+		return Promise.resolve(debugContext.prototypeListData);
+	}
+
 	const res = await fetch(`${API_BASE}/api/prototypes`);
 	if (!res.ok) throw new Error('Failed to list prototypes');
 	return res.json();
@@ -241,6 +317,14 @@ export async function listPrototypes(): Promise<PrototypeListResponse> {
 export async function createPrototype(
 	data: CreatePrototypeRequest,
 ): Promise<CreatePrototypeResponse> {
+	// Debug mode override
+	if (debugContext?.enabled) {
+		const { mockCreatePrototypeSuccess } = await import(
+			'./prototype-manager/__fixtures__/mockPrototypeData'
+		);
+		return mockCreatePrototypeSuccess();
+	}
+
 	const res = await fetch(`${API_BASE}/api/prototype/create`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
@@ -257,6 +341,14 @@ export async function createPrototype(
 export async function switchPrototype(
 	data: SwitchPrototypeRequest,
 ): Promise<SwitchPrototypeResponse> {
+	// Debug mode override
+	if (debugContext?.enabled) {
+		const { mockSwitchPrototypeSuccess } = await import(
+			'./prototype-manager/__fixtures__/mockPrototypeData'
+		);
+		return mockSwitchPrototypeSuccess();
+	}
+
 	// Add timeout since server will restart after checkout
 	const controller = new AbortController();
 	const timeoutId = setTimeout(() => controller.abort(), 5000);
@@ -289,6 +381,14 @@ export async function switchPrototype(
 export async function renamePrototype(
 	data: RenamePrototypeRequest,
 ): Promise<RenamePrototypeResponse> {
+	// Debug mode override
+	if (debugContext?.enabled) {
+		const { mockRenamePrototypeSuccess } = await import(
+			'./prototype-manager/__fixtures__/mockPrototypeData'
+		);
+		return mockRenamePrototypeSuccess();
+	}
+
 	const res = await fetch(`${API_BASE}/api/prototype/rename`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
@@ -302,16 +402,18 @@ export async function renamePrototype(
 }
 
 // Delete prototype
-export async function deletePrototype(
-	name: string,
-	deleteRemote: boolean = false,
-): Promise<DeletePrototypeResponse> {
-	const url = new URL(`${API_BASE}/api/prototype/${encodeURIComponent(name)}`);
-	if (deleteRemote) {
-		url.searchParams.set('deleteRemote', 'true');
+export async function deletePrototype(name: string): Promise<DeletePrototypeResponse> {
+	// Debug mode override
+	if (debugContext?.enabled) {
+		const { mockDeletePrototypeSuccess } = await import(
+			'./prototype-manager/__fixtures__/mockPrototypeData'
+		);
+		// Simulate async operation
+		await new Promise((resolve) => setTimeout(resolve, 1000));
+		return mockDeletePrototypeSuccess();
 	}
 
-	const res = await fetch(url.toString(), {
+	const res = await fetch(`${API_BASE}/api/prototype/${encodeURIComponent(name)}`, {
 		method: 'DELETE',
 	});
 	if (!res.ok) {
@@ -323,6 +425,14 @@ export async function deletePrototype(
 
 // Auto-save current work
 export async function autoSave(): Promise<AutoSaveResponse> {
+	// Debug mode override
+	if (debugContext?.enabled) {
+		const { mockAutoSaveSuccess } = await import(
+			'./prototype-manager/__fixtures__/mockPrototypeData'
+		);
+		return mockAutoSaveSuccess();
+	}
+
 	const res = await fetch(`${API_BASE}/api/prototype/auto-save`, {
 		method: 'POST',
 	});
@@ -335,6 +445,14 @@ export async function autoSave(): Promise<AutoSaveResponse> {
 
 // Convert WIP commit to real commit
 export async function convertWipCommit(data: ConvertWipRequest): Promise<ConvertWipResponse> {
+	// Debug mode override
+	if (debugContext?.enabled) {
+		const { mockConvertWipSuccess } = await import(
+			'./prototype-manager/__fixtures__/mockPrototypeData'
+		);
+		return mockConvertWipSuccess();
+	}
+
 	const res = await fetch(`${API_BASE}/api/prototype/commit-wip`, {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json' },
