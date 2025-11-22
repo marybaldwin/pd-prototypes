@@ -47,7 +47,6 @@ const DebugContext = createContext<DebugState | null>(null);
 const STORAGE_KEY = 'prototype-manager-debug';
 
 interface StoredDebugState {
-	enabled: boolean;
 	currentScenario: PresetScenarioKey;
 	componentState: ComponentState;
 	errorMessage: string;
@@ -80,8 +79,9 @@ export function DebugProvider({ children }: DebugProviderProps) {
 
 	const stored = loadStoredState();
 
-	// Core state
-	const [enabled, setEnabled] = useState<boolean>(stored.enabled ?? false);
+	// Core state - always start with debug mode OFF
+	// User must explicitly enable it each session via keyboard shortcut or debug tab
+	const [enabled, setEnabled] = useState<boolean>(false);
 	const [currentScenario, setCurrentScenario] = useState<PresetScenarioKey>(
 		stored.currentScenario ?? 'no-prototypes',
 	);
@@ -104,12 +104,11 @@ export function DebugProvider({ children }: DebugProviderProps) {
 	const [aheadCount, setAheadCount] = useState<number>(stored.aheadCount ?? 0);
 	const [behindCount, setBehindCount] = useState<number>(stored.behindCount ?? 0);
 
-	// Persist to localStorage whenever state changes
+	// Persist to localStorage whenever state changes (but not 'enabled' - that always starts false)
 	useEffect(() => {
 		if (!enabled) return;
 
 		const stateToStore: StoredDebugState = {
-			enabled,
 			currentScenario,
 			componentState,
 			errorMessage,
