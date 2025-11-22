@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 import { AppThemeProvider } from './ThemeProvider';
+import { ToastProvider } from './ToastProvider';
 import './styles.css';
 
 // Configure Grafana UI to look for icons and fonts
@@ -37,6 +38,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 	<AppThemeProvider>
 		<QueryClientProvider client={qc}>
 			<App />
+			<ToastProvider />
 		</QueryClientProvider>
 	</AppThemeProvider>,
 );
