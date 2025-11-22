@@ -260,8 +260,9 @@ export function PrototypeOverlay() {
 		});
 	};
 
-	return (
-		<DebugProvider>
+	// Wrapper component that conditionally includes DebugProvider
+	const content = (
+		<>
 			{isDebugModeAvailable && <DebugModeSync debugModeEnabled={debugModeEnabled} />}
 			{!drawerOpen && (
 				<div className={styles.floatingButton}>
@@ -446,8 +447,11 @@ export function PrototypeOverlay() {
 					</div>
 				</Drawer>
 			)}
-		</DebugProvider>
+		</>
 	);
+
+	// Only wrap with DebugProvider when debug mode is available
+	return isDebugModeAvailable ? <DebugProvider>{content}</DebugProvider> : content;
 }
 
 // Debug panel content component
