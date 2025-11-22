@@ -20,6 +20,8 @@ import { useAppChrome } from '../AppChromeContext';
 import { type ThemeId, useAppTheme } from '../ThemeProvider';
 import * as api from './api';
 import { MCPServerCard } from './mcp/MCPServerCard';
+// Debug components - only used in development (see isDebugModeAvailable checks below)
+// Vite's tree-shaking will remove unused code in production builds
 import {
 	DebugProvider,
 	ErrorBoundary,
@@ -29,6 +31,7 @@ import {
 import { AppearanceSection } from './prototype-manager/components/AppearanceSection';
 import { GitHubSection } from './prototype-manager/components/GitHubSection';
 import { PrototypeSection } from './prototype-manager/components/PrototypeSection';
+import { isPrototypeBranch } from './prototype-manager/utils/prototypeName';
 
 const getStyles = (theme: GrafanaTheme2) => ({
 	floatingButton: css({
@@ -175,8 +178,27 @@ export function PrototypeOverlay() {
 			});
 	}, []);
 
+	// Query prototype list to get current branch (for debug mode availability check)
+	const { data: prototypeList } = useQuery({
+		queryKey: ['prototypes'],
+		queryFn: api.listPrototypes,
+		enabled: isDev,
+		retry: false,
+		// Don't show loading/error states, we only need this for branch info
+		meta: { silent: true },
+	});
+
+	// Debug mode is only available in development on non-prototype branches
+	const isDebugModeAvailable =
+		isDev && !!prototypeList?.currentBranch && !isPrototypeBranch(prototypeList.currentBranch);
+
 	// Keyboard shortcut to toggle debug mode (Cmd+Alt+Shift+D or Ctrl+Alt+Shift+D)
+	// Only enabled in development on non-prototype branches
 	useEffect(() => {
+		if (!isDebugModeAvailable) {
+			return;
+		}
+
 		const handleKeyDown = (e: KeyboardEvent) => {
 			// Check for Cmd/Ctrl + Alt + Shift + D (case-insensitive)
 			if (
@@ -204,7 +226,7 @@ export function PrototypeOverlay() {
 
 		window.addEventListener('keydown', handleKeyDown, true); // Use capture phase
 		return () => window.removeEventListener('keydown', handleKeyDown, true);
-	}, [activeTab]);
+	}, [activeTab, isDebugModeAvailable]);
 
 	// Check GitHub setup status
 	const { data: setupStatus, isLoading: isLoadingSetup } = useQuery({
@@ -240,7 +262,7 @@ export function PrototypeOverlay() {
 
 	return (
 		<DebugProvider>
-			{isDev && <DebugModeSync debugModeEnabled={debugModeEnabled} />}
+			{isDebugModeAvailable && <DebugModeSync debugModeEnabled={debugModeEnabled} />}
 			{!drawerOpen && (
 				<div className={styles.floatingButton}>
 					<IconButton
@@ -278,7 +300,7 @@ export function PrototypeOverlay() {
 									onChangeTab={() => setActiveTab('mcp')}
 									counter={mcpStatus?.servers.filter((s) => s.agents.length > 0).length}
 								/>
-								{debugModeEnabled && (
+								{isDebugModeAvailable && debugModeEnabled && (
 									<Tab
 										label="Debug"
 										active={activeTab === 'debug'}
@@ -290,7 +312,7 @@ export function PrototypeOverlay() {
 						)}
 
 						<TabContent className={styles.tabContent}>
-							{isDev && debugModeEnabled && activeTab === 'debug' && (
+							{isDebugModeAvailable && debugModeEnabled && activeTab === 'debug' && (
 								<ErrorBoundary
 									fallbackTitle="Debug Panel Error"
 									fallbackMessage="An error occurred in the debug panel. This won't affect the rest of the application."

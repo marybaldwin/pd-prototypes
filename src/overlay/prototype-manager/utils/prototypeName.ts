@@ -3,6 +3,22 @@
  */
 
 /**
+ * Check if a branch name is a prototype branch.
+ * Prototype branches follow the format: p/user/name
+ *
+ * @param branchName - Full git branch name
+ * @returns True if the branch is a prototype branch
+ *
+ * @example
+ * isPrototypeBranch('p/matt/feature-alpha')  // true
+ * isPrototypeBranch('feature-branch')        // false
+ * isPrototypeBranch('main')                  // false
+ */
+export function isPrototypeBranch(branchName: string): boolean {
+	return branchName.startsWith('p/');
+}
+
+/**
  * Extract user-friendly prototype name from a git branch name.
  *
  * Handles standard prototype branch format:
