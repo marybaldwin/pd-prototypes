@@ -272,10 +272,32 @@ https://${this.config.owner}.github.io/${this.config.repo}/${username}/${prototy
 	}
 
 	/**
+	 * Add a comment to a PR
+	 */
+	async commentOnPR(prNumber: number, body: string): Promise<void> {
+		try {
+			await this.octokit.rest.issues.createComment({
+				owner: this.config.owner,
+				repo: this.config.repo,
+				issue_number: prNumber,
+				body,
+			});
+		} catch (error: unknown) {
+			const message = error instanceof Error ? error.message : 'Unknown error';
+			throw new Error(`Failed to comment on PR: ${message}`);
+		}
+	}
+
+	/**
 	 * Close a PR
 	 */
-	async closePR(prNumber: number): Promise<void> {
+	async closePR(prNumber: number, comment?: string): Promise<void> {
 		try {
+			// Add closing comment if provided
+			if (comment) {
+				await this.commentOnPR(prNumber, comment);
+			}
+
 			await this.octokit.rest.pulls.update({
 				owner: this.config.owner,
 				repo: this.config.repo,
@@ -285,6 +307,22 @@ https://${this.config.owner}.github.io/${this.config.repo}/${username}/${prototy
 		} catch (error: unknown) {
 			const message = error instanceof Error ? error.message : 'Unknown error';
 			throw new Error(`Failed to close PR: ${message}`);
+		}
+	}
+
+	/**
+	 * Delete a remote branch
+	 */
+	async deleteRemoteBranch(branchName: string): Promise<void> {
+		try {
+			await this.octokit.rest.git.deleteRef({
+				owner: this.config.owner,
+				repo: this.config.repo,
+				ref: `heads/${branchName}`,
+			});
+		} catch (error: unknown) {
+			const message = error instanceof Error ? error.message : 'Unknown error';
+			throw new Error(`Failed to delete remote branch: ${message}`);
 		}
 	}
 }

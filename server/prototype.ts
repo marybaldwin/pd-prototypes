@@ -23,6 +23,7 @@ export interface PrototypeInfo {
 	status: PrototypeStatus;
 	hasWipCommit: boolean;
 	isCurrent: boolean;
+	hasChangesToPublish: boolean;
 
 	// Timestamps
 	lastModified: string;
@@ -50,7 +51,6 @@ export interface RenamePrototypeOptions {
 
 export interface DeletePrototypeOptions {
 	name: string;
-	deleteRemote?: boolean;
 }
 
 export class PrototypeOperations {
@@ -69,6 +69,10 @@ export class PrototypeOperations {
 	async listPrototypes(currentBranch?: string): Promise<PrototypeInfo[]> {
 		const branches = await this.git.branch();
 		const current = currentBranch || branches.current;
+
+		// Get git status to check for changes to publish (only for current branch)
+		const status = await this.git.status();
+		const currentHasChanges = !status.isClean() || status.ahead > 0;
 
 		// Filter branches matching p/{username}/* pattern and deduplicate
 		// (branches.all includes both local and remote versions)
@@ -131,13 +135,16 @@ export class PrototypeOperations {
 						};
 					}
 
+					const isCurrent = cleanBranch === current;
+
 					return {
 						name,
 						branchName: cleanBranch,
 						username,
 						status: prInfo ? PrototypeStatus.Deployed : PrototypeStatus.Local,
 						hasWipCommit: hasWip,
-						isCurrent: cleanBranch === current,
+						isCurrent,
+						hasChangesToPublish: isCurrent ? currentHasChanges : false,
 						lastModified: dateStr || new Date().toISOString(),
 						createdAt: dateStr || new Date().toISOString(),
 						prInfo: prData,
@@ -278,9 +285,12 @@ export class PrototypeOperations {
 		closedPR?: number;
 		switchedToBranch: string;
 	}> {
-		const { name, deleteRemote = false } = options;
+		const { name } = options;
 
 		const branchName = GitOperations.createBranchName(this.username, name);
+
+		// Check if prototype is published (has a PR)
+		const prInfo = await this.githubOps.findPRForBranch(branchName);
 
 		// Auto-save and switch to main
 		await this.gitOps.autoSaveWork();
@@ -289,14 +299,23 @@ export class PrototypeOperations {
 		// Delete local branch
 		await this.git.branch(['-D', branchName]);
 
-		// Optionally close PR
 		let closedPR: number | undefined;
-		if (deleteRemote) {
-			const prInfo = await this.githubOps.findPRForBranch(branchName);
-			if (prInfo) {
-				await this.githubOps.closePR(prInfo.number);
-				closedPR = prInfo.number;
-			}
+
+		// For published prototypes, do full cleanup
+		if (prInfo) {
+			// Post "/delete" comment to trigger GitHub Actions cleanup
+			await this.githubOps.commentOnPR(prInfo.number, '/delete');
+
+			// Close PR with descriptive comment
+			await this.githubOps.closePR(
+				prInfo.number,
+				'Prototype deleted by owner. GitHub Pages cleanup in progress.',
+			);
+
+			// Delete remote branch
+			await this.githubOps.deleteRemoteBranch(branchName);
+
+			closedPR = prInfo.number;
 		}
 
 		return {
