@@ -1,32 +1,20 @@
 import { css } from '@emotion/css';
 import type { GrafanaTheme2 } from '@grafana/data';
-import { Alert, Button, Field, Input, Modal, Stack, Text, useStyles2 } from '@grafana/ui';
+import { Alert, Button, Modal, Stack, Text, useStyles2 } from '@grafana/ui';
 import { useMutation } from '@tanstack/react-query';
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
+import { toast } from 'sonner';
 import * as api from '../../api';
+import { TruncatedText } from '../components/TruncatedText';
+import { getCommonModalStyles } from './modalConstants';
+import { PrototypeNameField } from './PrototypeNameField';
 
 const getStyles = (theme: GrafanaTheme2) => ({
-	modalContent: css({
-		minWidth: 450,
-	}),
+	...getCommonModalStyles(theme),
 	currentName: css({
 		fontWeight: 500,
 		color: theme.colors.text.primary,
-	}),
-	validationSuccess: css({
-		color: theme.colors.success.text,
-		fontSize: theme.typography.bodySmall.fontSize,
-		marginTop: theme.spacing(0.5),
-	}),
-	validationError: css({
-		color: theme.colors.error.text,
-		fontSize: theme.typography.bodySmall.fontSize,
-		marginTop: theme.spacing(0.5),
-	}),
-	infoText: css({
-		color: theme.colors.text.secondary,
-		fontSize: theme.typography.bodySmall.fontSize,
-		marginTop: theme.spacing(0.5),
+		whiteSpace: 'nowrap',
 	}),
 });
 
@@ -43,75 +31,10 @@ export function RenamePrototypeModal({
 }: RenamePrototypeModalProps) {
 	const styles = useStyles2(getStyles);
 	const [newName, setNewName] = useState('');
-	const [validationError, setValidationError] = useState('');
-	const [validationSuccess, setValidationSuccess] = useState(false);
-	const [isValidating, setIsValidating] = useState(false);
+	const [isNameValid, setIsNameValid] = useState(false);
 	const [showDeployedWarning, setShowDeployedWarning] = useState(false);
 
 	const isDeployed = prototype.status === api.PrototypeStatus.Deployed;
-
-	// Validate name format
-	const validateNameFormat = useCallback(
-		(value: string): boolean => {
-			if (value.length < 2) {
-				setValidationError('Name must be at least 2 characters');
-				return false;
-			}
-
-			if (value.length > 60) {
-				setValidationError('Name must be 60 characters or less');
-				return false;
-			}
-
-			if (!/^[a-z0-9_-]+$/.test(value)) {
-				setValidationError('Use only lowercase letters, numbers, hyphens, and underscores');
-				return false;
-			}
-
-			if (value === prototype.name) {
-				setValidationError('New name must be different from current name');
-				return false;
-			}
-
-			return true;
-		},
-		[prototype.name],
-	);
-
-	// Check if name is available (debounced)
-	useEffect(() => {
-		if (!newName || newName.length < 2) {
-			setValidationError('');
-			setValidationSuccess(false);
-			return;
-		}
-
-		if (!validateNameFormat(newName)) {
-			setValidationSuccess(false);
-			return;
-		}
-
-		const timer = setTimeout(async () => {
-			setIsValidating(true);
-			try {
-				const result = await api.validatePrototype(newName);
-				if (result.exists) {
-					setValidationError('A prototype with this name already exists');
-					setValidationSuccess(false);
-				} else {
-					setValidationError('');
-					setValidationSuccess(true);
-				}
-			} catch (_error) {
-				setValidationError('Failed to validate name');
-				setValidationSuccess(false);
-			} finally {
-				setIsValidating(false);
-			}
-		}, 500);
-
-		return () => clearTimeout(timer);
-	}, [newName, validateNameFormat]);
 
 	const renameMutation = useMutation({
 		mutationFn: async () => {
@@ -124,44 +47,36 @@ export function RenamePrototypeModal({
 			if (data.warning && isDeployed) {
 				setShowDeployedWarning(true);
 			} else {
+				toast.success('Prototype renamed successfully');
 				onSuccess();
 			}
 		},
 		onError: (error: Error) => {
-			setValidationError(error.message);
+			toast.error(`Failed to rename prototype: ${error.message}`);
 		},
 	});
 
-	const handleNameChange = (value: string) => {
-		// Normalize to kebab-case/snake_case
-		const normalized = value
-			.toLowerCase()
-			.replace(/[^a-z0-9_-]/g, '')
-			.replace(/[-_]+/g, (match) => match[0])
-			.replace(/^[-_]+/, '');
-		setNewName(normalized);
-	};
-
 	const handleRename = () => {
-		if (!newName || !validationSuccess || renameMutation.isPending) {
+		if (!newName || !isNameValid || renameMutation.isPending) {
 			return;
 		}
 		renameMutation.mutate();
 	};
 
 	const handleKeyDown = (e: React.KeyboardEvent) => {
-		if (e.key === 'Enter' && validationSuccess && !renameMutation.isPending) {
+		if (e.key === 'Enter' && isNameValid && !renameMutation.isPending) {
 			handleRename();
 		}
 	};
 
 	if (showDeployedWarning) {
 		return (
-			<Modal title="Rename Successful" isOpen onDismiss={onSuccess} className={styles.modalContent}>
+			<Modal title="Rename successful" isOpen onDismiss={onSuccess} className={styles.modalContent}>
 				<Stack direction="column" gap={2}>
-					<Alert title="Deployed Prototype Renamed" severity="info">
-						Your current work has moved to the new branch <strong>{newName}</strong>. The old branch
-						and PR remain active with the old name.
+					<Alert title="Deployed prototype renamed" severity="info">
+						Your current work has moved to the new branch{' '}
+						<TruncatedText text={newName} className={styles.prototypeName} />. The old branch and PR
+						remain active with the old name.
 						<br />
 						<br />
 						You may want to delete the old branch if it's no longer needed.
@@ -178,50 +93,29 @@ export function RenamePrototypeModal({
 	}
 
 	return (
-		<Modal title="Rename Prototype" isOpen onDismiss={onDismiss} className={styles.modalContent}>
+		<Modal title="Rename prototype" isOpen onDismiss={onDismiss} className={styles.modalContent}>
 			<Stack direction="column" gap={2}>
 				{isDeployed && (
-					<Alert title="Warning: Deployed Prototype" severity="warning">
-						This prototype is deployed (PR #{prototype.prInfo?.number}). Renaming will create a new
-						branch and keep the existing PR with the old name.
+					<Alert title="" severity="warning">
+						This prototype is published. Your published preview will stay live with the old name,
+						and your local work will move to the new name.
 					</Alert>
 				)}
 
-				<Text>
-					Current name: <span className={styles.currentName}>{prototype.name}</span>
+				<Text color="secondary">
+					Rename local <TruncatedText text={prototype.name} className={styles.currentName} /> as:
 				</Text>
 
-				<Field
+				<PrototypeNameField
+					value={newName}
+					onChange={setNewName}
+					onValidationChange={setIsNameValid}
+					onKeyDown={handleKeyDown}
+					disabled={renameMutation.isPending}
+					placeholder="new-prototype-name"
+					excludeName={prototype.name}
 					label="New name"
-					description="Use kebab-case or snake_case (e.g., user-settings or user_settings)"
-					invalid={!!validationError}
-					error={validationError}
-				>
-					<Input
-						value={newName}
-						onChange={(e) => handleNameChange(e.currentTarget.value)}
-						onKeyDown={handleKeyDown}
-						placeholder="new-prototype-name"
-						autoFocus
-						disabled={renameMutation.isPending}
-					/>
-				</Field>
-
-				{isValidating && (
-					<div className={styles.infoText}>
-						<Text variant="bodySmall" color="secondary">
-							Checking availability...
-						</Text>
-					</div>
-				)}
-
-				{validationSuccess && !isValidating && (
-					<div className={styles.validationSuccess}>
-						<Text variant="bodySmall" color="success">
-							✓ Name is available
-						</Text>
-					</div>
-				)}
+				/>
 
 				<Stack justifyContent="flex-end">
 					<Button variant="secondary" onClick={onDismiss} disabled={renameMutation.isPending}>
@@ -230,8 +124,8 @@ export function RenamePrototypeModal({
 					<Button
 						variant="primary"
 						onClick={handleRename}
-						disabled={!validationSuccess || renameMutation.isPending || isValidating}
-						icon={renameMutation.isPending ? 'fa fa-spinner' : undefined}
+						disabled={!isNameValid || renameMutation.isPending}
+						icon={renameMutation.isPending ? 'fa fa-spinner' : 'edit'}
 					>
 						{renameMutation.isPending ? 'Renaming...' : 'Rename'}
 					</Button>

@@ -1,126 +1,45 @@
-import { css } from '@emotion/css';
-import type { GrafanaTheme2 } from '@grafana/data';
-import { Alert, Button, Modal, RadioButtonGroup, Stack, Text, useStyles2 } from '@grafana/ui';
-import { useMutation } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Alert, Button, Modal, Stack, useStyles2 } from '@grafana/ui';
 import * as api from '../../api';
+import { TruncatedText } from '../components/TruncatedText';
+import { getCommonModalStyles } from './modalConstants';
 
-const getStyles = (theme: GrafanaTheme2) => ({
-	modalContent: css({
-		minWidth: 450,
-	}),
-	prototypeName: css({
-		fontWeight: 600,
-		color: theme.colors.text.primary,
-	}),
-	deleteButton: css({
-		backgroundColor: theme.colors.error.main,
-		color: theme.colors.error.contrastText,
-		'&:hover': {
-			backgroundColor: theme.colors.error.shade,
-		},
-	}),
-	radioGroup: css({
-		marginTop: theme.spacing(1),
-	}),
-});
+const getStyles = getCommonModalStyles;
 
 interface DeletePrototypeDialogProps {
 	prototype: api.PrototypeInfo;
 	onDismiss: () => void;
-	onSuccess: () => void;
-}
-
-enum DeleteOption {
-	LocalOnly = 'local-only',
-	LocalAndPR = 'local-and-pr',
+	onConfirm: () => void;
 }
 
 export function DeletePrototypeDialog({
 	prototype,
 	onDismiss,
-	onSuccess,
+	onConfirm,
 }: DeletePrototypeDialogProps) {
 	const styles = useStyles2(getStyles);
-	const [deleteOption, setDeleteOption] = useState<DeleteOption>(DeleteOption.LocalOnly);
 
 	const isDeployed = prototype.status === api.PrototypeStatus.Deployed;
 
-	const deleteMutation = useMutation({
-		mutationFn: async () => {
-			const shouldDeleteRemote = isDeployed && deleteOption === DeleteOption.LocalAndPR;
-			return api.deletePrototype(prototype.name, shouldDeleteRemote);
-		},
-		onSuccess: (data) => {
-			if (data.closedPR) {
-				console.log(`Closed PR #${data.closedPR}`);
-			}
-			onSuccess();
-		},
-		onError: (error: Error) => {
-			console.error('Delete failed:', error);
-		},
-	});
-
-	const handleDelete = () => {
-		deleteMutation.mutate();
-	};
-
-	const deleteOptions = [
-		{
-			label: 'Delete local branch only',
-			value: DeleteOption.LocalOnly,
-			description: 'PR and deployment remain active',
-		},
-		{
-			label: 'Delete local branch and close PR',
-			value: DeleteOption.LocalAndPR,
-			description: 'Deployment will be removed',
-		},
-	];
-
 	return (
-		<Modal title="Delete Prototype" isOpen onDismiss={onDismiss} className={styles.modalContent}>
+		<Modal title="Delete prototype" isOpen onDismiss={onDismiss} className={styles.modalContent}>
 			<Stack direction="column" gap={2}>
-				<Text>
-					Delete <span className={styles.prototypeName}>{prototype.name}</span>?
-				</Text>
-
-				{isDeployed ? (
-					<>
-						<Alert title="Warning: Deployed Prototype" severity="warning">
-							This prototype is deployed (PR #{prototype.prInfo?.number}).
-						</Alert>
-
+				<Alert title="" severity="warning">
+					<Stack direction="column" gap={1}>
 						<div>
-							<Text weight="medium">What would you like to do?</Text>
-							<div className={styles.radioGroup}>
-								<RadioButtonGroup
-									options={deleteOptions}
-									value={deleteOption}
-									onChange={setDeleteOption}
-									fullWidth
-								/>
-							</div>
+							This will delete{' '}
+							<TruncatedText text={prototype.name} className={styles.prototypeName} />
+							{isDeployed && ' and remove your published preview'}.
 						</div>
-					</>
-				) : (
-					<Alert title="Warning" severity="warning">
-						This will remove the local branch. This action cannot be undone.
-					</Alert>
-				)}
+						<div>This action cannot be undone.</div>
+					</Stack>
+				</Alert>
 
 				<Stack justifyContent="flex-end">
-					<Button variant="secondary" onClick={onDismiss} disabled={deleteMutation.isPending}>
+					<Button variant="secondary" onClick={onDismiss}>
 						Cancel
 					</Button>
-					<Button
-						variant="destructive"
-						onClick={handleDelete}
-						disabled={deleteMutation.isPending}
-						icon={deleteMutation.isPending ? 'fa fa-spinner' : 'trash-alt'}
-					>
-						{deleteMutation.isPending ? 'Deleting...' : 'Delete'}
+					<Button variant="destructive" onClick={onConfirm} icon="trash-alt">
+						Delete
 					</Button>
 				</Stack>
 			</Stack>
