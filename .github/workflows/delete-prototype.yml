@@ -130,7 +130,7 @@ jobs:
           # Clone main to get scripts (using token for authentication)
           git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" temp
           cd temp
-          npm ci
+          npm ci --ignore-scripts
           npx tsx scripts/generate-user-index.ts "$USERNAME" "$GITHUB_REPOSITORY"
           
           # Deploy updated index
