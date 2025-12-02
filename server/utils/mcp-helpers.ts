@@ -224,7 +224,7 @@ export async function getMcpServerTools(
 
 		return { tools, healthy: true };
 	} catch (_cursorError: unknown) {
-		console.log(`cursor-agent failed for ${serverName}, trying direct stdio connection...`);
+		// Silently fall back to direct stdio connection
 	}
 
 	// Method 2: Try claude mcp list for Claude Code compatibility
@@ -238,11 +238,9 @@ export async function getMcpServerTools(
 		if (output.trim()) {
 			// For now, just return empty as claude doesn't have a direct inspect command
 			// The cursor-agent method above is the primary way to get tools
-			console.log(`Claude Code inspection not yet implemented for ${serverName}`);
 		}
-	} catch (error: unknown) {
-		const message = error instanceof Error ? error.message : 'Unknown error';
-		console.log(`Claude MCP inspect failed for ${serverName}:`, message);
+	} catch (_error: unknown) {
+		// Claude Code inspection not available, continue with empty tools
 	}
 
 	return { tools: [], healthy: false };
@@ -269,9 +267,8 @@ export async function fetchAllMcpServers(): Promise<MCPServer[]> {
 		const cursorOutput = await execWithTimeout('cursor-agent mcp list', 3000);
 		const cursorServers = parseMcpListOutput(cursorOutput, 'cursor');
 		allServers.push(...cursorServers);
-	} catch (error: unknown) {
-		const message = error instanceof Error ? error.message : 'Unknown error';
-		console.log('Cursor MCP check skipped:', message);
+	} catch (_error: unknown) {
+		// Cursor MCP not available, continue without it
 	}
 
 	return allServers;

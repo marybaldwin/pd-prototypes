@@ -450,8 +450,8 @@ export function PrototypeOverlay() {
 		</>
 	);
 
-	// Only wrap with DebugProvider when debug mode is available
-	return isDebugModeAvailable ? <DebugProvider>{content}</DebugProvider> : content;
+	// Always wrap with DebugProvider to prevent remounting, but debug mode is only available on non-prototype branches
+	return <DebugProvider>{content}</DebugProvider>;
 }
 
 // Debug panel content component

@@ -75,37 +75,44 @@ export class PrototypeOperations {
 		const currentHasChanges = !status.isClean() || status.ahead > 0;
 
 		// Filter branches matching p/{username}/* pattern and deduplicate
-		// (branches.all includes both local and remote versions)
+		// Keep track of both the clean name and the full git reference
 		const seenBranches = new Set<string>();
 		const prototypeBranches = branches.all
-			.map((b) => b.replace('remotes/origin/', ''))
-			.filter((cleanBranch) => {
-				if (!cleanBranch.startsWith('p/')) return false;
-				if (seenBranches.has(cleanBranch)) return false;
+			.map((b) => {
+				const isRemote = b.startsWith('remotes/origin/');
+				const cleanBranch = b.replace('remotes/origin/', '');
+				return {
+					cleanName: cleanBranch,
+					gitRef: isRemote ? `origin/${cleanBranch}` : cleanBranch,
+				};
+			})
+			.filter(({ cleanName }) => {
+				if (!cleanName.startsWith('p/')) return false;
+				if (seenBranches.has(cleanName)) return false;
 
 				// Parse p/{username}/{prototype-name}
-				const match = cleanBranch.match(/^p\/([^/]+)\/(.+)$/);
+				const match = cleanName.match(/^p\/([^/]+)\/(.+)$/);
 				if (!match) return false;
 
 				// Only show prototypes for the current user
 				const username = match[1];
 				if (username !== this.username) return false;
 
-				seenBranches.add(cleanBranch);
+				seenBranches.add(cleanName);
 				return true;
 			});
 
 		const prototypes = await Promise.all(
-			prototypeBranches.map(async (cleanBranch) => {
+			prototypeBranches.map(async ({ cleanName, gitRef }) => {
 				// Parse p/{username}/{prototype-name}
-				const match = cleanBranch.match(/^p\/([^/]+)\/(.+)$/);
+				const match = cleanName.match(/^p\/([^/]+)\/(.+)$/);
 				if (!match) return null;
 
 				const [_, username, name] = match;
 
 				try {
-					// Get last commit info
-					const log = await this.git.log(['-1', cleanBranch]);
+					// Get last commit info using the correct git reference
+					const log = await this.git.log(['-1', gitRef]);
 					const lastCommit = log.latest;
 
 					if (!lastCommit) return null;
@@ -115,7 +122,7 @@ export class PrototypeOperations {
 					const hasWip = commitMsg === '[WIP] Auto-save';
 
 					// Check for PR
-					const prInfo = await this.githubOps.findPRForBranch(cleanBranch);
+					const prInfo = await this.githubOps.findPRForBranch(cleanName);
 
 					// Format preview URL if PR exists
 					let prData:
@@ -135,11 +142,11 @@ export class PrototypeOperations {
 						};
 					}
 
-					const isCurrent = cleanBranch === current;
+					const isCurrent = cleanName === current;
 
 					return {
 						name,
-						branchName: cleanBranch,
+						branchName: cleanName,
 						username,
 						status: prInfo ? PrototypeStatus.Deployed : PrototypeStatus.Local,
 						hasWipCommit: hasWip,
@@ -150,7 +157,7 @@ export class PrototypeOperations {
 						prInfo: prData,
 					} as PrototypeInfo;
 				} catch (error) {
-					console.error(`Error processing branch ${cleanBranch}:`, error);
+					console.error(`Error processing branch ${cleanName}:`, error);
 					return null;
 				}
 			}),

@@ -13,9 +13,8 @@
 	"scripts": {
 		"start": "npm run dev",
 		"predev": "tsx scripts/ensure-deps.ts",
-		"dev": "concurrently \"npm run dev:vite\" \"npm run dev:server\"",
-		"dev:vite": "vite",
-		"dev:server": "tsx watch --ignore 'src/**' --ignore 'public/**' --ignore 'docs/**' --ignore 'scripts/**' --ignore '*.md' server/index.ts",
+		"dev": "concurrently \"vite\" \"npm run dev:server\"",
+		"dev:server": "tsx watch server/index.ts",
 		"prebuild": "tsx scripts/generate-metadata.ts",
 		"build": "vite build",
 		"preview": "vite preview",
