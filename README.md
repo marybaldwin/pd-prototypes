@@ -20,8 +20,13 @@ npm install
 npm start
 # Opens at http://localhost:5200
 ```
+---
 
-**First time?** The app will guide you through creating a GitHub token (takes 30 seconds).
+**First time?** The app will guide you through creating a GitHub token (takes 30 seconds). When creating a token, make sure to authorize it for use in the `grafana` org. Then copy/paste it in your locally-running app.
+
+<img src="./img/authorize_pat.png" width=450 />
+
+---
 
 **Having issues?** Run `npm run doctor` to diagnose problems.
 
