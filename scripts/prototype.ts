@@ -138,14 +138,14 @@ function cmdCreate(positional: string[], _flags: Record<string, string | boolean
 	const name = positional[0];
 	if (!name) fail('Missing prototype name.\n   Usage: npx prototype create <name>');
 
-	ensureAuth();
-	const username = getUsername();
-	const branch = `p/${username}/${name}`;
-
-	// Validate name: lowercase, alphanumeric, hyphens only
+	// Validate name first (before auth, so validation works without gh)
 	if (!/^[a-z0-9][a-z0-9-]*$/.test(name)) {
 		fail('Invalid name. Use lowercase letters, numbers, and hyphens.\n   Example: my-dashboard');
 	}
+
+	ensureAuth();
+	const username = getUsername();
+	const branch = `p/${username}/${name}`;
 
 	// Check if branch already exists
 	try {
