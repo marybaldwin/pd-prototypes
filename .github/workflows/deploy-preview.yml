@@ -34,13 +34,13 @@ jobs:
 
       - name: Checkout code
         if: steps.check_branch.outputs.is_prototype == 'true'
-        uses: actions/checkout@v4
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
         with:
           ref: ${{ env.REF }}
 
       - name: Setup Node.js
         if: steps.check_branch.outputs.is_prototype == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6
         with:
           node-version: '20'
           cache: 'npm'
@@ -114,7 +114,7 @@ jobs:
       - name: Deploy prototype to GitHub Pages
         if: steps.check_branch.outputs.is_prototype == 'true'
         id: deploy_prototype
-        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
+        uses: peaceiris/actions-gh-pages@4b09552702d0b65573696410d4707c765da2630b
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
@@ -139,7 +139,7 @@ jobs:
 
       - name: Deploy user index to GitHub Pages
         if: steps.check_branch.outputs.is_prototype == 'true' && env.PROTOTYPE_DEPLOYED == 'true'
-        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
+        uses: peaceiris/actions-gh-pages@4b09552702d0b65573696410d4707c765da2630b
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist-user-index
