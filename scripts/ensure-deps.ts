@@ -89,18 +89,4 @@ function main(): boolean {
 	}
 }
 
-async function checkVersions() {
-	try {
-		const { checkVersionMismatch } = await import('./check-version-mismatch');
-		checkVersionMismatch();
-	} catch (_e) {
-		// Silently skip if check fails
-	}
-}
-
-async function run() {
-	main();
-	await checkVersions();
-}
-
-run();
+main();
