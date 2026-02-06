@@ -15,7 +15,7 @@ const cli = (args: string) => {
 		return execSync(`npx tsx scripts/prototype.ts ${args} 2>&1`, {
 			encoding: 'utf-8',
 			timeout: 30000,
-			env: { ...process.env, NODE_ENV: 'test' },
+			env: { ...process.env, NODE_ENV: 'test', NO_COLOR: '1' },
 		}).trim();
 	} catch (error: unknown) {
 		const execError = error as { stdout?: string; stderr?: string; status?: number };
