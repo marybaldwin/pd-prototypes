@@ -35,11 +35,15 @@ npm run dev
 | `npx prototype create <name>` | Create new prototype branch |
 | `npx prototype list` | List your prototypes |
 | `npx prototype list --all` | List all prototypes |
-| `npx prototype switch <name>` | Switch to prototype (stashes current work) |
+| `npx prototype list --user <query>` | Find prototypes by name, username, or email |
+| `npx prototype list --filter <keyword>` | Filter prototypes by keyword |
+| `npx prototype switch [name]` | Switch to prototype (interactive picker if no name) |
+| `npx prototype switch --all` | Interactive picker showing all prototypes |
+| `npx prototype switch --user <query>` | Interactive picker filtered by user |
 | `npx prototype status` | Show current branch, changes, deployment |
-| `npx prototype publish` | Push and create/update PR |
-| `npx prototype delete <name>` | Delete prototype |
-| `npx prototype fork <user/name>` | Fork an existing prototype |
+| `npx prototype publish` | Format, push, and create/update PR |
+| `npx prototype delete <name>` | Delete prototype (confirms first, `--force` to skip) |
+| `npx prototype fork <user/name>` | Fork a prototype with lineage tracking |
 | `npx prototype update` | Pull latest kit from main |
 | `npx prototype open` | Open preview URL in browser |
 | `npx prototype --help` | Show all commands |
@@ -51,6 +55,16 @@ npx prototype publish --tags "dashboard,nav" --description "Collapsible sidebar 
 ```
 
 Tags and description are stored in `prototype.json` and attached to the PR.
+
+### Finding Prototypes
+
+The `--user` flag searches across GitHub username, git author name, and email:
+
+```bash
+npx prototype list --user alice          # matches by name or username
+npx prototype list --user grafana.com    # matches by email domain
+npx prototype switch --user alice        # interactive picker filtered to Alice
+```
 
 ## Project Structure
 
@@ -67,9 +81,7 @@ This project includes configuration for AI coding assistants:
 
 - **Prompts** (`prompts/`) - Project-specific coding guidelines
 - **AGENTS.md** - CLI commands and workflow guidance for AI agents
-- **Claude/Cursor** - Configured with MCP servers
-  - `.claude/settings.json` - Claude Code configuration
-  - `.cursor/mcp.json` - Cursor IDE configuration
+- **Slash commands** (`commands/`) - Shared between Cursor and Claude Code. Available: `/create`, `/list`, `/status`, `/publish`, `/fork`, `/doctor`
 
 ---
 

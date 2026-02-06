@@ -30,9 +30,9 @@ Try to keep React components modular, and pull state management and generated st
 ## CLI Workflow
 
 ```bash
-npx prototype create <name>     # Create new prototype
+npm run prototype create <name>  # Create new prototype
 npm run dev                      # Develop locally
-npx prototype status             # Check status
-npx prototype publish            # Deploy to GitHub Pages
-npx prototype open               # Open deployed preview
+npm run prototype status         # Check status
+npm run prototype publish        # Deploy to GitHub Pages
+npm run prototype open           # Open deployed preview
 ```
