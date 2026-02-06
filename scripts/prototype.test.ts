@@ -1,6 +1,15 @@
 import { execSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 
+const hasGhAuth = (() => {
+	try {
+		execSync('gh auth status', { encoding: 'utf-8', stdio: 'pipe' });
+		return true;
+	} catch {
+		return false;
+	}
+})();
+
 const cli = (args: string) => {
 	try {
 		return execSync(`npx tsx scripts/prototype.ts ${args} 2>&1`, {
@@ -61,7 +70,7 @@ describe('prototype CLI', () => {
 	});
 
 	describe('switch', () => {
-		it('shows interactive picker without a name', () => {
+		it.skipIf(!hasGhAuth)('shows interactive picker without a name', () => {
 			const output = cli('switch');
 			expect(output).toContain('Select a prototype');
 		});
@@ -73,7 +82,7 @@ describe('prototype CLI', () => {
 			expect(output).toContain('Missing prototype name');
 		});
 
-		it("rejects deleting another user's prototype", () => {
+		it.skipIf(!hasGhAuth)("rejects deleting another user's prototype", () => {
 			const output = cli('delete otheruser/some-proto');
 			expect(output).toContain("Cannot delete another user's prototype");
 		});

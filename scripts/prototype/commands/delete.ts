@@ -10,14 +10,17 @@ export async function cmdDelete(
 	let target = positional[0];
 	if (!target) fail('Missing prototype name.\n   Usage: npx prototype delete <name>');
 
+	// Resolve full branch name
+	if (target.includes('/') && !target.startsWith('p/')) {
+		target = `p/${target}`;
+	}
+
 	ensureAuth();
 	const username = getUsername();
 
-	// Resolve full branch name
+	// Simple name without / — prefix with current user
 	if (!target.includes('/')) {
 		target = `p/${username}/${target}`;
-	} else if (!target.startsWith('p/')) {
-		target = `p/${target}`;
 	}
 
 	// Ownership check: only allow deleting your own prototypes
