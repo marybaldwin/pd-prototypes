@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { Prototype } from './prototype/Prototype';
 import { PrototypeInfo } from './components/PrototypeInfo';
+import { Prototype } from './prototype/Prototype';
 
 /**
  * App component - Renders the prototype with minimal infrastructure

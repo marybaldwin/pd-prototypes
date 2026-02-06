@@ -14,12 +14,7 @@ export default defineConfig({
 			provider: 'v8',
 			reporter: ['text', 'html', 'lcov'],
 			include: ['scripts/**/*.ts', 'src/**/*.{ts,tsx}'],
-			exclude: [
-				'**/*.test.ts',
-				'**/*.test.tsx',
-				'src/main.tsx',
-				'src/vite-env.d.ts',
-			],
+			exclude: ['**/*.test.ts', '**/*.test.tsx', 'src/main.tsx', 'src/vite-env.d.ts'],
 		},
 	},
 });

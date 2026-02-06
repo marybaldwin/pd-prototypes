@@ -50,12 +50,12 @@ async function main() {
 	addCheck({
 		name: 'Node.js version',
 		passed: majorVersion >= minVersion,
-		message: majorVersion >= minVersion
-			? `${nodeVersion} (>= ${minVersion})`
-			: `${nodeVersion} (need >= ${minVersion})`,
-		suggestion: majorVersion < minVersion
-			? 'Install Volta: curl https://get.volta.sh | bash'
-			: undefined,
+		message:
+			majorVersion >= minVersion
+				? `${nodeVersion} (>= ${minVersion})`
+				: `${nodeVersion} (need >= ${minVersion})`,
+		suggestion:
+			majorVersion < minVersion ? 'Install Volta: curl https://get.volta.sh | bash' : undefined,
 	});
 
 	// 2. npm
@@ -139,7 +139,11 @@ async function main() {
 	}
 
 	if (totalIconCount > 100) {
-		addCheck({ name: 'Grafana icons', passed: true, message: `${totalIconCount} icons downloaded` });
+		addCheck({
+			name: 'Grafana icons',
+			passed: true,
+			message: `${totalIconCount} icons downloaded`,
+		});
 	} else {
 		addCheck({
 			name: 'Grafana icons',

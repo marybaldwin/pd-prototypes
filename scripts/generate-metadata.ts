@@ -119,6 +119,8 @@ const metadata: PrototypeMetadata = {
 };
 
 const outputPath = join(projectRoot, 'public', 'metadata.json');
-writeFileSync(outputPath, JSON.stringify(metadata, null, 2) + '\n');
+writeFileSync(outputPath, `${JSON.stringify(metadata, null, 2)}\n`);
 
-console.log(`✓ Generated metadata: ${metadata.name}${metadata.author ? ` (${metadata.author})` : ''}`);
+console.log(
+	`✓ Generated metadata: ${metadata.name}${metadata.author ? ` (${metadata.author})` : ''}`,
+);

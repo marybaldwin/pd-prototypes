@@ -183,7 +183,7 @@ function cmdCreate(positional: string[], _flags: Record<string, string | boolean
 		tags: [],
 	};
 
-	writeFileSync('prototype.json', JSON.stringify(prototypeConfig, null, 2) + '\n');
+	writeFileSync('prototype.json', `${JSON.stringify(prototypeConfig, null, 2)}\n`);
 	info('Created prototype.json');
 
 	success(`Prototype "${name}" created on branch ${branch}\n   Run: npm run dev`);
@@ -454,7 +454,7 @@ function cmdPublish(flags: Record<string, string | boolean>): void {
 			}
 
 			if (changed) {
-				writeFileSync('prototype.json', JSON.stringify(config, null, 2) + '\n');
+				writeFileSync('prototype.json', `${JSON.stringify(config, null, 2)}\n`);
 				info('Updated prototype.json');
 			}
 		} catch {
@@ -577,7 +577,8 @@ function cmdDelete(positional: string[]): void {
 function cmdFork(positional: string[], _flags: Record<string, string | boolean>): void {
 	const source = positional[0];
 	const newName = positional[1];
-	if (!source) fail('Missing source prototype.\n   Usage: npx prototype fork <user/name> [new-name]');
+	if (!source)
+		fail('Missing source prototype.\n   Usage: npx prototype fork <user/name> [new-name]');
 
 	ensureAuth();
 	const username = getUsername();
@@ -640,7 +641,7 @@ function cmdFork(positional: string[], _flags: Record<string, string | boolean>)
 				description: sourceConfig.description ?? '',
 				tags: sourceConfig.tags ?? [],
 			};
-			writeFileSync('prototype.json', JSON.stringify(forkConfig, null, 2) + '\n');
+			writeFileSync('prototype.json', `${JSON.stringify(forkConfig, null, 2)}\n`);
 		} catch {
 			// Source doesn't have valid prototype.json
 		}
@@ -653,12 +654,12 @@ function cmdFork(positional: string[], _flags: Record<string, string | boolean>)
 			description: '',
 			tags: [],
 		};
-		writeFileSync('prototype.json', JSON.stringify(forkConfig, null, 2) + '\n');
+		writeFileSync('prototype.json', `${JSON.stringify(forkConfig, null, 2)}\n`);
 	}
 
 	// Store forkedFrom in a .fork-lineage.json (read by generate-metadata.ts)
 	if (forkedFrom) {
-		writeFileSync('.fork-lineage.json', JSON.stringify(forkedFrom, null, 2) + '\n');
+		writeFileSync('.fork-lineage.json', `${JSON.stringify(forkedFrom, null, 2)}\n`);
 		info('Recorded fork lineage');
 	}
 
@@ -670,9 +671,7 @@ function cmdFork(positional: string[], _flags: Record<string, string | boolean>)
 		// Nothing to commit
 	}
 
-	success(
-		`Forked "${source}" as "${forkName}"\n   Branch: ${forkBranch}\n   Run: npm run dev`,
-	);
+	success(`Forked "${source}" as "${forkName}"\n   Branch: ${forkBranch}\n   Run: npm run dev`);
 }
 
 function cmdUpdate(): void {
