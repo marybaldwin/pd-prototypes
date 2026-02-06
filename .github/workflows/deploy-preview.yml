@@ -114,7 +114,7 @@ jobs:
       - name: Deploy prototype to GitHub Pages
         if: steps.check_branch.outputs.is_prototype == 'true'
         id: deploy_prototype
-        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
+        uses: peaceiris/actions-gh-pages@4b09552702d0b65573696410d4707c765da2630b
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
@@ -139,7 +139,7 @@ jobs:
 
       - name: Deploy user index to GitHub Pages
         if: steps.check_branch.outputs.is_prototype == 'true' && env.PROTOTYPE_DEPLOYED == 'true'
-        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e
+        uses: peaceiris/actions-gh-pages@4b09552702d0b65573696410d4707c765da2630b
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist-user-index
