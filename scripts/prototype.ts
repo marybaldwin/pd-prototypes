@@ -539,6 +539,12 @@ function cmdDelete(positional: string[]): void {
 		target = `p/${target}`;
 	}
 
+	// Ownership check: only allow deleting your own prototypes
+	const parsed = parsePrototypeBranch(target);
+	if (parsed && parsed.username !== username) {
+		fail(`Cannot delete another user's prototype.\n   "${target}" belongs to ${parsed.username}.`);
+	}
+
 	const currentBranch = getCurrentBranch();
 	if (currentBranch === target) {
 		info('Switching to main first...');

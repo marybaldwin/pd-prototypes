@@ -72,6 +72,11 @@ describe('prototype CLI', () => {
 			const output = cli('delete');
 			expect(output).toContain('Missing prototype name');
 		});
+
+		it("rejects deleting another user's prototype", () => {
+			const output = cli('delete otheruser/some-proto');
+			expect(output).toContain("Cannot delete another user's prototype");
+		});
 	});
 
 	describe('fork', () => {
