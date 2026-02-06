@@ -1,5 +1,6 @@
 import ReactDOM from 'react-dom/client';
 import App from './App';
+import { ThemeProvider } from './ThemeProvider';
 import './styles.css';
 
 // Configure Grafana UI to look for icons and fonts
@@ -22,4 +23,8 @@ if (isGitHubPages) {
 }
 
 // biome-ignore lint/style/noNonNullAssertion: root element is guaranteed to exist in index.html
-ReactDOM.createRoot(document.getElementById('root')!).render(<App />);
+ReactDOM.createRoot(document.getElementById('root')!).render(
+	<ThemeProvider>
+		<App />
+	</ThemeProvider>,
+);
