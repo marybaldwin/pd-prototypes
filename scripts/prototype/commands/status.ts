@@ -67,7 +67,9 @@ export function cmdStatus(): void {
 			`gh pr view ${branch} --json number,url,state,statusCheckRollup --jq '{number: .number, url: .url, state: .state}'`,
 		);
 		const pr = JSON.parse(prInfo);
-		const stateColor = pr.state === 'OPEN' ? pc.green : pr.state === 'MERGED' ? pc.magenta : pc.dim;
+		let stateColor = pc.dim;
+		if (pr.state === 'OPEN') stateColor = pc.green;
+		else if (pr.state === 'MERGED') stateColor = pc.magenta;
 		field('Status', `🌐 ${stateColor('published')}`);
 		field('PR', `${stateColor(pr.state)} ${pc.dim('·')} ${pc.cyan(pr.url)}`);
 

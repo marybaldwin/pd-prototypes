@@ -1,6 +1,12 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { ensureAuth } from '../utils/auth.js';
-import { getCurrentBranch, isPrototypeBranch, parsePrototypeBranch, run, runPassthrough } from '../utils/git.js';
+import {
+	getCurrentBranch,
+	isPrototypeBranch,
+	parsePrototypeBranch,
+	run,
+	runPassthrough,
+} from '../utils/git.js';
 import { fail, heading, info, success } from '../utils/ui.js';
 
 export function cmdPublish(flags: Record<string, string | boolean>): void {
@@ -59,7 +65,13 @@ export function cmdPublish(flags: Record<string, string | boolean>): void {
 	}
 
 	// Stage only allowed paths for prototype branches
-	const allowedPaths = ['src/prototype/', 'public/custom-icons/', 'package.json', 'package-lock.json', 'prototype.json'];
+	const allowedPaths = [
+		'src/prototype/',
+		'public/custom-icons/',
+		'package.json',
+		'package-lock.json',
+		'prototype.json',
+	];
 	for (const p of allowedPaths) {
 		try {
 			run(`git add ${p}`);
@@ -106,7 +118,9 @@ export function cmdPublish(flags: Record<string, string | boolean>): void {
 		try {
 			const behind = run(`git rev-list HEAD..origin/${branch} --count`);
 			if (Number.parseInt(behind, 10) > 0) {
-				fail('Branch has diverged from remote.\n   Run: npx prototype update\n   Then try publishing again.');
+				fail(
+					'Branch has diverged from remote.\n   Run: npx prototype update\n   Then try publishing again.',
+				);
 			}
 		} catch {
 			// Can't determine — give generic error

@@ -17,7 +17,9 @@ const results: CheckResult[] = [];
 function addCheck(result: CheckResult): void {
 	results.push(result);
 	const icon = result.passed ? pc.green('✔') : pc.red('✘');
-	console.log(`${icon} ${pc.bold(result.name)}: ${result.passed ? result.message : pc.red(result.message)}`);
+	console.log(
+		`${icon} ${pc.bold(result.name)}: ${result.passed ? result.message : pc.red(result.message)}`,
+	);
 	if (!result.passed && result.suggestion) {
 		console.log(`  ${pc.yellow('→')} ${pc.dim(result.suggestion)}`);
 	}
@@ -179,7 +181,9 @@ async function main() {
 	const devServerRunning = !portAvailable;
 
 	if (devServerRunning) {
-		console.log(`\n${pc.green('✔')} ${pc.bold('Dev server')}: Running on ${pc.cyan('http://localhost:5200')}`);
+		console.log(
+			`\n${pc.green('✔')} ${pc.bold('Dev server')}: Running on ${pc.cyan('http://localhost:5200')}`,
+		);
 	} else {
 		addCheck({ name: 'Port 5200', passed: true, message: 'Available' });
 	}

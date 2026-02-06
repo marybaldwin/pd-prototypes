@@ -22,7 +22,9 @@ export function cmdUpdate(flags: Record<string, string | boolean>): void {
 	// Check if a merge is already in progress
 	try {
 		run('git rev-parse --verify MERGE_HEAD');
-		fail('A merge is already in progress.\n   Resolve conflicts and run: git add . && git merge --continue\n   Or abort: npx prototype update --abort');
+		fail(
+			'A merge is already in progress.\n   Resolve conflicts and run: git add . && git merge --continue\n   Or abort: npx prototype update --abort',
+		);
 	} catch {
 		// No merge in progress — good
 	}

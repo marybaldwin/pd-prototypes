@@ -1,7 +1,17 @@
-import pc from 'picocolors';
 import { isCancel, select } from '@clack/prompts';
+import pc from 'picocolors';
 import { ensureAuth, getUsername } from '../utils/auth.js';
-import { getBranchAuthor, getCurrentBranch, getPrototypeBranches, getRemoteBranches, parsePrototypeBranch, run, runPassthrough, stashRestore, stashSave } from '../utils/git.js';
+import {
+	getBranchAuthor,
+	getCurrentBranch,
+	getPrototypeBranches,
+	getRemoteBranches,
+	parsePrototypeBranch,
+	run,
+	runPassthrough,
+	stashRestore,
+	stashSave,
+} from '../utils/git.js';
 import { fail, heading, info, relativeTime, success } from '../utils/ui.js';
 
 /** Check if a branch matches a user query (username, git author name, or email). */
@@ -9,7 +19,7 @@ function matchesUser(branch: string, query: string, remoteBranches: Set<string>)
 	const lq = query.toLowerCase();
 	const parsed = parsePrototypeBranch(branch);
 
-	if (parsed && parsed.username.toLowerCase().includes(lq)) return true;
+	if (parsed?.username.toLowerCase().includes(lq)) return true;
 
 	const refName = remoteBranches.has(branch) ? `origin/${branch}` : branch;
 	const author = getBranchAuthor(refName);
@@ -21,11 +31,23 @@ function matchesUser(branch: string, query: string, remoteBranches: Set<string>)
 	return false;
 }
 
-export async function cmdSwitch(positional: string[], flags: Record<string, string | boolean>): Promise<void> {
+export async function cmdSwitch(
+	positional: string[],
+	flags: Record<string, string | boolean>,
+): Promise<void> {
 	let target = positional[0];
 
 	// Interactive mode: show picker when no name provided
-	if (!target) {
+	if (target) {
+		// If just a name (no /), prefix with current user
+		if (!target.includes('/')) {
+			ensureAuth();
+			const username = getUsername();
+			target = `p/${username}/${target}`;
+		} else if (!target.startsWith('p/')) {
+			target = `p/${target}`;
+		}
+	} else {
 		ensureAuth();
 
 		const showAll = flags.all === true;
@@ -66,9 +88,7 @@ export async function cmdSwitch(positional: string[], flags: Record<string, stri
 					// Can't determine
 				}
 
-				const label = showAll || filterUser
-				? `${parsed.username}/${parsed.name}`
-				: parsed.name;
+				const label = showAll || filterUser ? `${parsed.username}/${parsed.name}` : parsed.name;
 
 				return {
 					value: branch,
@@ -92,15 +112,6 @@ export async function cmdSwitch(positional: string[], flags: Record<string, stri
 		}
 
 		target = selected as string;
-	} else {
-		// If just a name (no /), prefix with current user
-		if (!target.includes('/')) {
-			ensureAuth();
-			const username = getUsername();
-			target = `p/${username}/${target}`;
-		} else if (!target.startsWith('p/')) {
-			target = `p/${target}`;
-		}
 	}
 
 	heading(`Switching to: ${target}`);
@@ -110,8 +121,12 @@ export async function cmdSwitch(positional: string[], flags: Record<string, stri
 	const currentUser = getUsername();
 	const targetParsed = parsePrototypeBranch(target);
 	if (targetParsed && targetParsed.username !== currentUser) {
-		info(`${pc.yellow('⚠')}  This belongs to ${pc.bold(targetParsed.username)}. Changes won't be publishable.`);
-		info(`   To make your own copy: npx prototype fork ${targetParsed.username}/${targetParsed.name}`);
+		info(
+			`${pc.yellow('⚠')}  This belongs to ${pc.bold(targetParsed.username)}. Changes won't be publishable.`,
+		);
+		info(
+			`   To make your own copy: npx prototype fork ${targetParsed.username}/${targetParsed.name}`,
+		);
 		console.log('');
 	}
 

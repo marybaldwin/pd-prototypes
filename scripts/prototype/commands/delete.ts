@@ -3,7 +3,10 @@ import { ensureAuth, getUsername } from '../utils/auth.js';
 import { getCurrentBranch, parsePrototypeBranch, run, runPassthrough } from '../utils/git.js';
 import { fail, heading, info, success } from '../utils/ui.js';
 
-export async function cmdDelete(positional: string[], flags: Record<string, string | boolean>): Promise<void> {
+export async function cmdDelete(
+	positional: string[],
+	flags: Record<string, string | boolean>,
+): Promise<void> {
 	let target = positional[0];
 	if (!target) fail('Missing prototype name.\n   Usage: npx prototype delete <name>');
 

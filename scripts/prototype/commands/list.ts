@@ -1,6 +1,13 @@
 import pc from 'picocolors';
 import { ensureAuth, getUsername } from '../utils/auth.js';
-import { getBranchAuthor, getCurrentBranch, getPrototypeBranches, getRemoteBranches, parsePrototypeBranch, run } from '../utils/git.js';
+import {
+	getBranchAuthor,
+	getCurrentBranch,
+	getPrototypeBranches,
+	getRemoteBranches,
+	parsePrototypeBranch,
+	run,
+} from '../utils/git.js';
 import { info, relativeTime } from '../utils/ui.js';
 
 /** Check if a branch matches a user query (username, git author name, or email). */
@@ -9,7 +16,7 @@ function matchesUser(branch: string, query: string, remoteBranches: Set<string>)
 	const parsed = parsePrototypeBranch(branch);
 
 	// Match against GitHub username in branch name
-	if (parsed && parsed.username.toLowerCase().includes(lq)) return true;
+	if (parsed?.username.toLowerCase().includes(lq)) return true;
 
 	// Match against git author name/email
 	const refName = remoteBranches.has(branch) ? `origin/${branch}` : branch;

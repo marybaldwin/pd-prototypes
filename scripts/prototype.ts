@@ -73,7 +73,7 @@ ${cmd('update', '[--abort]', 'Pull latest kit from main')}
 ${cmd('open', '', 'Open preview URL in browser')}
 
   ${pc.dim('Filters (list & switch):')}
-${flag('--all', 'Show all users\' prototypes')}
+${flag('--all', "Show all users' prototypes")}
 ${flag('--user <query>', 'Search by username, author name, or email')}
 ${flag('--filter <keyword>', 'Filter by keyword')}
 

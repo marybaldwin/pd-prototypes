@@ -25,7 +25,9 @@ export function cmdCreate(positional: string[], _flags: Record<string, string | 
 	}
 	try {
 		run(`git rev-parse --verify origin/${branch}`);
-		fail(`Prototype "${name}" already exists on remote.\n   Switch to it: npx prototype switch ${name}`);
+		fail(
+			`Prototype "${name}" already exists on remote.\n   Switch to it: npx prototype switch ${name}`,
+		);
 	} catch {
 		// Not remote — good
 	}
