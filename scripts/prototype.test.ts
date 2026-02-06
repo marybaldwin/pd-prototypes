@@ -61,9 +61,9 @@ describe('prototype CLI', () => {
 	});
 
 	describe('switch', () => {
-		it('fails without a name', () => {
+		it('shows interactive picker without a name', () => {
 			const output = cli('switch');
-			expect(output).toContain('Missing prototype name');
+			expect(output).toContain('Select a prototype');
 		});
 	});
 

@@ -1,6 +1,7 @@
 import { execSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import pc from 'picocolors';
 
 const projectRoot = process.cwd();
 
@@ -15,10 +16,10 @@ const results: CheckResult[] = [];
 
 function addCheck(result: CheckResult): void {
 	results.push(result);
-	const icon = result.passed ? '✅' : '❌';
-	console.log(`${icon} ${result.name}: ${result.message}`);
+	const icon = result.passed ? pc.green('✔') : pc.red('✘');
+	console.log(`${icon} ${pc.bold(result.name)}: ${result.passed ? result.message : pc.red(result.message)}`);
 	if (!result.passed && result.suggestion) {
-		console.log(`   💡 ${result.suggestion}`);
+		console.log(`  ${pc.yellow('→')} ${pc.dim(result.suggestion)}`);
 	}
 }
 
@@ -39,8 +40,9 @@ function checkPort(port: number): boolean {
 }
 
 async function main() {
-	console.log('\n🔍 Running health check...\n');
-	console.log('📋 Core Requirements:\n');
+	console.log(`\n${pc.bold('Health Check')}`);
+	console.log(`${pc.dim('─'.repeat(50))}\n`);
+	console.log(`${pc.dim('Core Requirements:')}\n`);
 
 	// 1. Node.js version
 	const nodeVersion = process.version;
@@ -48,7 +50,7 @@ async function main() {
 	const minVersion = 24;
 
 	addCheck({
-		name: 'Node.js version',
+		name: 'Node.js',
 		passed: majorVersion >= minVersion,
 		message:
 			majorVersion >= minVersion
@@ -177,55 +179,55 @@ async function main() {
 	const devServerRunning = !portAvailable;
 
 	if (devServerRunning) {
-		console.log('\n✅ Dev server: Running on http://localhost:5200');
+		console.log(`\n${pc.green('✔')} ${pc.bold('Dev server')}: Running on ${pc.cyan('http://localhost:5200')}`);
 	} else {
 		addCheck({ name: 'Port 5200', passed: true, message: 'Available' });
 	}
 
 	// Optional Features
-	console.log('\n🔧 Optional Features:\n');
+	console.log(`\n${pc.dim('Optional:')}\n`);
 
 	try {
 		const voltaVersion = run('volta --version');
-		console.log(`✅ Volta: v${voltaVersion} (recommended)`);
+		console.log(`${pc.green('✔')} ${pc.bold('Volta')}: v${voltaVersion}`);
 	} catch {
-		console.log('ℹ️  Volta: Not installed (optional)');
+		console.log(`${pc.dim('·')} ${pc.bold('Volta')}: ${pc.dim('Not installed (optional)')}`);
 	}
 
 	try {
 		run('claude --version');
-		console.log('✅ Claude CLI: Available');
+		console.log(`${pc.green('✔')} ${pc.bold('Claude CLI')}: Available`);
 	} catch {
-		console.log('ℹ️  Claude CLI: Not found (optional)');
+		console.log(`${pc.dim('·')} ${pc.bold('Claude CLI')}: ${pc.dim('Not found (optional)')}`);
 	}
 
 	// Summary
 	const passedCount = results.filter((r) => r.passed).length;
 	const totalCount = results.length;
 
-	console.log(`\n${'─'.repeat(50)}`);
+	console.log(`\n${pc.dim('─'.repeat(50))}`);
 
 	if (passedCount === totalCount) {
-		console.log("✅ All checks passed! You're ready to prototype.");
+		console.log(`${pc.green(pc.bold('All checks passed.'))} Ready to prototype.`);
 
 		// Context-aware next steps
 		const currentBranch = run('git rev-parse --abbrev-ref HEAD');
 
 		if (devServerRunning) {
-			console.log('\n🌐 Your app is running at http://localhost:5200\n');
+			console.log(`\n  ${pc.dim('Dev server running at')} ${pc.cyan('http://localhost:5200')}\n`);
 		} else if (currentBranch === 'main' || currentBranch === 'cli-migration') {
-			console.log('\n🚀 Create a prototype: npx prototype create <name>\n');
+			console.log(`\n  ${pc.dim('Next:')} npx prototype create ${pc.cyan('<name>')}\n`);
 		} else if (currentBranch.startsWith('p/')) {
-			console.log('\n🚀 Start developing: npm run dev\n');
+			console.log(`\n  ${pc.dim('Next:')} npm run dev\n`);
 		} else {
-			console.log('\n🚀 Run "npx prototype --help" to get started!\n');
+			console.log(`\n  ${pc.dim('Next:')} npx prototype --help\n`);
 		}
 
 		process.exit(0);
 	} else {
 		const failedCount = totalCount - passedCount;
-		console.log(`⚠️  ${failedCount} check(s) need attention.`);
-		console.log('\n💡 Follow the suggestions above to resolve issues.\n');
+		console.log(`${pc.yellow(pc.bold(`${failedCount} check(s) need attention.`))}`);
+		console.log(`\n  ${pc.dim('Follow the suggestions above to resolve issues.')}\n`);
 		process.exit(1);
 	}
 }
