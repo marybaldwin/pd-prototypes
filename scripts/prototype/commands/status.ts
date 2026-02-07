@@ -5,7 +5,7 @@ import { getCurrentBranch, parsePrototypeBranch, run } from '../utils/git.js';
 import { heading } from '../utils/ui.js';
 
 function field(label: string, value: string): void {
-	console.log(`  ${pc.dim(label.padEnd(10))}${value}`);
+	console.log(`  ${pc.dim(label.padEnd(12))}${value}`);
 }
 
 export function cmdStatus(): void {
@@ -34,6 +34,32 @@ export function cmdStatus(): void {
 		} catch {
 			// Invalid prototype.json
 		}
+	}
+
+	// Fork lineage and created date
+	console.log('');
+	if (existsSync('.fork-lineage.json')) {
+		try {
+			const lineage = JSON.parse(readFileSync('.fork-lineage.json', 'utf-8'));
+			if (lineage.immediate) {
+				field('🔀 Fork of', pc.cyan(lineage.immediate));
+				if (lineage.original && lineage.original !== lineage.immediate) {
+					field('🏠 Origin', pc.cyan(lineage.original));
+				}
+			}
+		} catch {
+			// Invalid lineage file
+		}
+	}
+
+	// Created date
+	try {
+		const date = run(`git log main..${branch} --reverse --format=%aI | head -1`);
+		if (date) {
+			field('🕐 Created', pc.dim(date.split('T')[0]));
+		}
+	} catch {
+		// Can't determine
 	}
 
 	// Local changes
@@ -84,7 +110,7 @@ export function cmdStatus(): void {
 		}
 	} catch {
 		field('Status', `💻 ${pc.dim('local only')}`);
-		console.log(`  ${' '.repeat(10)}${pc.dim('Run:')} npx prototype publish`);
+		console.log(`  ${' '.repeat(12)}${pc.dim('Run:')} npx prototype publish`);
 	}
 
 	// Kit update check
@@ -94,7 +120,7 @@ export function cmdStatus(): void {
 		const behindCount = Number.parseInt(behind, 10);
 		if (behindCount > 0) {
 			field('Kit', pc.yellow(`${behindCount} update(s) available`));
-			console.log(`  ${' '.repeat(10)}${pc.dim('Run:')} npx prototype update`);
+			console.log(`  ${' '.repeat(12)}${pc.dim('Run:')} npx prototype update`);
 		} else {
 			field('Kit', pc.green('Up to date'));
 		}
