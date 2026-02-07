@@ -205,6 +205,29 @@ async function main() {
 		console.log(`${pc.dim('·')} ${pc.bold('Claude CLI')}: ${pc.dim('Not found (optional)')}`);
 	}
 
+	// Figma MCP server (HTTP on port 3845)
+	const figmaPort = 3845;
+	const figmaRunning = !checkPort(figmaPort);
+	if (figmaRunning) {
+		console.log(
+			`${pc.green('✔')} ${pc.bold('Figma MCP')}: Running on ${pc.cyan(`http://127.0.0.1:${figmaPort}`)}`,
+		);
+	} else {
+		console.log(
+			`${pc.dim('·')} ${pc.bold('Figma MCP')}: ${pc.dim('Not running (start Figma Dev Mode to enable)')}`,
+		);
+	}
+
+	// grafana-ui MCP server (uses gh auth token automatically)
+	try {
+		run('gh auth token');
+		console.log(`${pc.green('✔')} ${pc.bold('grafana-ui MCP')}: ${pc.dim('gh auth token available')}`);
+	} catch {
+		console.log(
+			`${pc.dim('·')} ${pc.bold('grafana-ui MCP')}: ${pc.dim('Needs gh auth login (optional)')}`,
+		);
+	}
+
 	// Summary
 	const passedCount = results.filter((r) => r.passed).length;
 	const totalCount = results.length;
