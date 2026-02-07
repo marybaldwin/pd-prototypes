@@ -151,10 +151,10 @@ User: "Continue working on my sidebar prototype"
 When publishing on behalf of the user, **auto-generate tags and a description** if they haven't provided them:
 
 1. Before running `publish`, scan `src/prototype/` to understand what was built
-2. Generate **3-5 tags** based on:
-   - Components used (dashboard, form, table, chart, modal)
-   - UI patterns (navigation, sidebar, settings, onboarding)
+2. Generate **2-4 tags** based on:
    - Domain concepts (alerting, monitoring, observability)
+   - UI patterns (navigation, sidebar, settings, onboarding)
+   - Components used (dashboard, form, table, chart, modal)
 3. Write a **brief description** (one sentence) summarizing what the prototype demonstrates
 4. Pass both via flags:
 
