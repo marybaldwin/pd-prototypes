@@ -65,7 +65,6 @@ npx prototype list --user alice          # matches by name or username
 npx prototype list --user grafana.com    # matches by email domain
 npx prototype switch --user alice        # interactive picker filtered to Alice
 ```
-
 ## Project Structure
 
 ```
