@@ -82,7 +82,8 @@ This project includes configuration for AI coding assistants:
 - **Prompts** (`prompts/`) - Project-specific coding guidelines
 - **AGENTS.md** - CLI commands and workflow guidance for AI agents
 - **Slash commands** (`commands/`) - Shared between Cursor and Claude Code. Available: `/create`, `/list`, `/status`, `/publish`, `/fork`, `/doctor`
-- **MCP servers** - Pre-configured for Figma and Grafana UI component access. Auto-discovered by Cursor and Claude Code — no extra setup required (uses your existing `gh auth` for GitHub access). Run `npm run doctor` to check connectivity.
+- **MCP servers** - Pre-configured for Figma, Grafana UI components, and [Agentation](https://agentation.dev/) (AI feedback annotations). Auto-discovered by Cursor and Claude Code — no extra setup required.
+- **Agentation** - Dev-only annotation toolbar. Click any element to leave feedback for your AI agent. With MCP, the agent sees annotations in real-time — no copy-paste needed. Excluded from production builds.
 
 ---
 

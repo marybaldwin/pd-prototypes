@@ -189,3 +189,11 @@ If `prototype.json` already has tags/description, don't overwrite them unless th
 Prototypes have two metadata files:
 - `prototype.json` — User-editable (name, description, tags). Safe to edit on prototype branches. Created by `npm run prototype create`.
 - `public/metadata.json` — Generated at build/deploy time (includes author, timestamps, fork lineage). Do not edit directly.
+
+### Agentation (Dev-only)
+
+[Agentation](https://agentation.dev/) is a dev-only annotation toolbar. It lets users click any element in the prototype and leave feedback for the AI agent. With the MCP server configured, annotations are visible to the agent in real-time.
+
+- The `<Agentation />` component renders only when `import.meta.env.DEV` is true and is tree-shaken from production builds.
+- The MCP server is pre-configured in `.mcp.json` (Claude Code) and `.cursor/mcp.json` (Cursor).
+- No setup required — it works automatically when running `npm run dev`.
