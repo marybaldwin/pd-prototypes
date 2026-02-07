@@ -125,25 +125,33 @@ jobs:
           # Push with retry logic to handle concurrent updates
           git push || (git pull --rebase origin gh-pages && git push)
       
-      - name: Regenerate user index
+      - name: Regenerate user index and central index
         run: |
           # Clone main to get scripts (using token for authentication)
           git clone --depth 1 "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" temp
           cd temp
           npm ci --ignore-scripts
           npx tsx scripts/generate-user-index.ts "$USERNAME" "$GITHUB_REPOSITORY"
+          npx tsx scripts/generate-index.ts "$GITHUB_REPOSITORY"
           
-          # Deploy updated index
+          # Deploy updated user index
           cd ..
           if [ -f "temp/dist-user-index/index.html" ]; then
             mkdir -p "$USERNAME"
             cp temp/dist-user-index/index.html "$USERNAME/index.html"
             git add "$USERNAME/index.html"
-            git commit -m "Update index for $USERNAME"
-            
-            # Push with retry logic to handle concurrent updates
-            git push || (git pull --rebase origin gh-pages && git push)
           fi
+          
+          # Deploy updated central index
+          if [ -f "temp/dist-index/index.json" ]; then
+            cp temp/dist-index/index.json index.json
+            git add index.json
+          fi
+          
+          git commit -m "Update indexes after deleting $USERNAME/$PROTOTYPE" || echo "Nothing to commit"
+          
+          # Push with retry logic to handle concurrent updates
+          git push || (git pull --rebase origin gh-pages && git push)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       

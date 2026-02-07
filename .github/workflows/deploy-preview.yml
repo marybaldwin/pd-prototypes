@@ -149,6 +149,22 @@ jobs:
           user_email: 'github-actions[bot]@users.noreply.github.com'
           commit_message: "Update index for ${{ steps.extract.outputs.username }}"
 
+      - name: Generate central prototype index
+        if: steps.check_branch.outputs.is_prototype == 'true' && env.PROTOTYPE_DEPLOYED == 'true'
+        run: npx tsx scripts/generate-index.ts "$GITHUB_REPOSITORY"
+
+      - name: Deploy central index to GitHub Pages
+        if: steps.check_branch.outputs.is_prototype == 'true' && env.PROTOTYPE_DEPLOYED == 'true'
+        uses: peaceiris/actions-gh-pages@4f9cc6602d3f66b9c108549d475ec49e8ef4d45e # v4.0.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist-index
+          destination_dir: .
+          keep_files: true
+          user_name: 'github-actions[bot]'
+          user_email: 'github-actions[bot]@users.noreply.github.com'
+          commit_message: "Update central prototype index"
+
       - name: Comment PR with preview URL
         if: steps.check_branch.outputs.is_prototype == 'true'
         run: |
