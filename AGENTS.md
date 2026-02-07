@@ -151,7 +151,7 @@ User: "Continue working on my sidebar prototype"
 When publishing on behalf of the user, **auto-generate tags and a description** if they haven't provided them:
 
 1. Before running `publish`, scan `src/prototype/` to understand what was built
-2. Generate **3-5 tags** based on:
+2. Generate **2-4 tags** based on:
    - Components used (dashboard, form, table, chart, modal)
    - UI patterns (navigation, sidebar, settings, onboarding)
    - Domain concepts (alerting, monitoring, observability)

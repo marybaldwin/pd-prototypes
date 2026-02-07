@@ -1,6 +1,6 @@
 # Prototyping
 
-A CLI-first tool for building and sharing interactive Grafana UI prototypes. Develop locally and share live previews deployed to GitHub Pages.
+An AI-centric tool for building and sharing interactive Grafana prototypes. Develop locally and share live previews deployed to GitHub Pages.
 
 ## Quick Start
 
@@ -30,56 +30,49 @@ npm run dev
 
 ## CLI Reference
 
+### Create & Manage
+
 | Command | Description |
 |---------|-------------|
 | `npx prototype create <name>` | Create new prototype branch |
+| `npx prototype fork <user/name>` | Fork a prototype with lineage tracking |
+| `npx prototype delete <name>` | Delete prototype (confirms first, `--force` to skip) |
+
+### Browse & Find
+
+| Command | Description |
+|---------|-------------|
 | `npx prototype list` | List your prototypes |
 | `npx prototype list --all` | List all prototypes |
-| `npx prototype list --user <query>` | Find prototypes by name, username, or email |
-| `npx prototype list --filter <keyword>` | Filter prototypes by keyword |
+| `npx prototype list --user <query>` | Find by name, username, or email |
+| `npx prototype list --filter <keyword>` | Filter by keyword |
 | `npx prototype switch [name]` | Switch to prototype (interactive picker if no name) |
 | `npx prototype switch --all` | Interactive picker showing all prototypes |
 | `npx prototype switch --user <query>` | Interactive picker filtered by user |
+| `npx prototype switch --filter <keyword>` | Interactive picker filtered by keyword |
+
+### Develop
+
+| Command | Description |
+|---------|-------------|
 | `npx prototype status` | Show current branch, changes, deployment |
-| `npx prototype publish` | Format, push, and create/update PR |
-| `npx prototype delete <name>` | Delete prototype (confirms first, `--force` to skip) |
-| `npx prototype fork <user/name>` | Fork a prototype with lineage tracking |
 | `npx prototype update` | Pull latest kit from main |
+
+### Share
+
+| Command | Description |
+|---------|-------------|
+| `npx prototype publish` | Format, push, and create/update PR |
+| `npx prototype publish --tags "a,b"` | Publish with tags for discovery |
+| `npx prototype publish --description "..."` | Publish with description (attached to PR) |
 | `npx prototype open` | Open preview URL in browser |
-| `npx prototype --help` | Show all commands |
-
-### Publishing with Metadata
-
-```bash
-npx prototype publish --tags "dashboard,nav" --description "Collapsible sidebar navigation"
-```
-
-Tags and description are stored in `prototype.json` and attached to the PR.
-
-### Finding Prototypes
-
-The `--user` flag searches across GitHub username, git author name, and email:
-
-```bash
-npx prototype list --user alice          # matches by name or username
-npx prototype list --user grafana.com    # matches by email domain
-npx prototype switch --user alice        # interactive picker filtered to Alice
-```
-## Project Structure
-
-```
-src/prototype/     # ✏️ Your code goes here - safe to edit
-scripts/           # CLI tool and build scripts
-prompts/           # AI agent guidelines
-prototype.json     # ✏️ Your prototype metadata (name, description, tags)
-```
 
 ## AI Agent Setup
 
 This project includes configuration for AI coding assistants:
 
-- **Prompts** (`prompts/`) - Project-specific coding guidelines
 - **AGENTS.md** - CLI commands and workflow guidance for AI agents
+- **Prompts** (`prompts/`) - Project-specific coding guidelines
 - **Slash commands** (`commands/`) - Shared between Cursor and Claude Code. Available: `/create`, `/list`, `/status`, `/publish`, `/fork`, `/doctor`
 - **MCP servers** - Pre-configured for Figma, Grafana UI components, and [Agentation](https://agentation.dev/) (AI feedback annotations). Auto-discovered by Cursor and Claude Code — no extra setup required.
 - **Agentation** - Dev-only annotation toolbar. Click any element to leave feedback for your AI agent. With MCP, the agent sees annotations in real-time — no copy-paste needed. Excluded from production builds.
