@@ -20,7 +20,172 @@ If you cannot follow a rule, you MUST explain why and get user approval.
 - MUST: Check @prompts/PROTOTYPING.md and @prompts/CODE.md - these are important
 - MUST: Warn the user immediately if they ask for something that contradicts PRINCIPLES.md or CODE.md
 - MUST: For ANY UI code, confirm you're using `useStyles2()` and theme tokens before implementing
+- MUST: Run `npm run format:fix` before committing to apply Biome formatting. The pre-push hook will catch unformatted code, but formatting should be included in the commit itself, not left as a separate diff.
 
 ## Enforcement
 
 **You are not allowed to skip the pre-implementation checklist.** If you make changes without going through these steps, you are failing at your job.
+
+---
+
+## Prototype CLI
+
+All prototype management goes through `npm run prototype <command>`. Do not use raw git commands for prototype operations — the CLI handles branching, stashing, publishing, and metadata correctly.
+
+> **Note:** `npx prototype <command>` also works but is slower (~1.5s vs ~0.3s). Prefer `npm run prototype` when running from the project root.
+
+### Prerequisites
+
+- `gh` CLI installed and authenticated (`gh auth login`)
+- Node.js (managed by Volta)
+- Git
+
+Run `npm run doctor` to verify the environment is set up correctly.
+
+### Before You Act
+
+Before running any CLI command, orient yourself:
+
+1. **Check current state**: Run `npm run prototype status` to understand where you are (branch, changes, deployment status)
+2. **Check what exists**: Run `npm run prototype list` (your prototypes) or `npm run prototype list -- --all` (everyone's) before creating or forking
+3. **Confirm destructive actions**: Always confirm with the user before running `delete` or `publish`
+
+### Commands
+
+| Command | Description |
+|---------|-------------|
+| `npm run prototype create <name>` | Create a new prototype branch from main |
+| `npm run prototype list` | List your prototypes |
+| `npm run prototype list -- --all` | List all users' prototypes |
+| `npm run prototype list -- --user <query>` | Find by username, author name, or email (fuzzy) |
+| `npm run prototype list -- --filter <keyword>` | Filter prototypes by keyword |
+| `npm run prototype switch` | Interactive picker to switch prototypes |
+| `npm run prototype switch <name>` | Switch to a prototype by name |
+| `npm run prototype switch -- --all` | Interactive picker showing all users' prototypes |
+| `npm run prototype switch -- --user <query>` | Interactive picker filtered by username, name, or email |
+| `npm run prototype status` | Show current branch, changes, PR, deployment, kit updates |
+| `npm run prototype publish` | Format, commit, push, and create/update PR |
+| `npm run prototype publish -- --tags "a,b"` | Publish with tags for discovery |
+| `npm run prototype publish -- --description "..."` | Publish with description |
+| `npm run prototype delete <name>` | Delete prototype (your own only — confirms, closes PR, removes branches) |
+| `npm run prototype delete <name> -- --force` | Delete without interactive confirmation (for AI/scripting use) |
+| `npm run prototype fork <user/name>` | Fork a prototype with lineage tracking |
+| `npm run prototype fork <user/name> <new-name>` | Fork with a custom name |
+| `npm run prototype update` | Merge latest kit changes from main |
+| `npm run prototype update -- --abort` | Abort a merge in progress |
+| `npm run prototype open` | Open deployed preview URL in browser |
+
+### Decision Tree
+
+Use this to pick the right command based on what the user asks:
+
+| User intent | Action |
+|---|---|
+| "Build a new prototype" / "Create a ..." | `npm run prototype create <name>` → `npm run dev` |
+| "Show me my prototypes" | `npm run prototype list` |
+| "What prototypes exist?" | `npm run prototype list -- --all` |
+| "Switch to my dashboard prototype" | `npm run prototype switch dashboard` |
+| "Switch to a prototype" (unspecified) | `npm run prototype switch` (opens interactive picker) |
+| "Work on Alice's dashboard" | Ask: fork it or just view? Fork → `npm run prototype fork alice/dashboard`. View → `npm run prototype switch alice/dashboard` |
+| "Deploy this" / "Share this" / "Publish" | `npm run prototype publish` (confirm with user first) |
+| "Delete my old prototype" | Confirm with user in chat first, then `npm run prototype delete <name> -- --force` |
+| "Update to latest kit" | `npm run prototype update` |
+| "Something isn't working" | `npm run doctor` then `npm run prototype status` |
+| "Open the preview" | `npm run prototype open` |
+
+### Prototype Lifecycle
+
+```bash
+# 1. Create
+npm run prototype create my-dashboard
+
+# 2. Develop
+npm run dev
+# Edit files in src/prototype/ only
+
+# 3. Check status
+npm run prototype status
+
+# 4. Publish (push + PR + deploy)
+npm run prototype publish -- --tags "dashboard,nav" --description "Sidebar redesign"
+
+# 5. View deployed version
+npm run prototype open
+```
+
+### Workflow Examples
+
+**Creating a prototype from a user request:**
+```
+User: "Build a dashboard with a collapsible sidebar"
+
+1. npm run prototype status            # Where am I?
+2. npm run prototype create dashboard-sidebar
+3. npm run dev
+4. Edit src/prototype/ to implement the design
+5. npm run prototype publish -- --tags "dashboard,sidebar" --description "Collapsible sidebar navigation"
+```
+
+**Forking and iterating on an existing prototype:**
+```
+User: "I want to try a different version of Alice's dashboard"
+
+1. npm run prototype list -- --all     # Verify it exists
+2. npm run prototype fork alice/dashboard my-version
+3. npm run dev
+4. Make changes in src/prototype/
+5. npm run prototype publish
+```
+
+**Resuming work on an existing prototype:**
+```
+User: "Continue working on my sidebar prototype"
+
+1. npm run prototype list              # Find the exact name
+2. npm run prototype switch sidebar    # Or just: npm run prototype switch (picker)
+3. npm run dev
+```
+
+### Publishing
+
+When publishing on behalf of the user, **auto-generate tags and a description** if they haven't provided them:
+
+1. Before running `publish`, scan `src/prototype/` to understand what was built
+2. Generate **3-5 tags** based on:
+   - Components used (dashboard, form, table, chart, modal)
+   - UI patterns (navigation, sidebar, settings, onboarding)
+   - Domain concepts (alerting, monitoring, observability)
+3. Write a **brief description** (one sentence) summarizing what the prototype demonstrates
+4. Pass both via flags:
+
+```bash
+npm run prototype publish -- --tags "dashboard,sidebar,navigation" --description "Collapsible sidebar with icon-only collapsed state"
+```
+
+If `prototype.json` already has tags/description, don't overwrite them unless the user asks.
+
+### Error Handling
+
+| Error | What to do |
+|-------|------------|
+| Auth failure (`gh auth status` fails) | Tell the user to run `gh auth login` |
+| Name conflict on create | Check `npm run prototype list`, suggest a different name |
+| Merge conflicts on update | Guide through resolution or suggest `npm run prototype update -- --abort` |
+| Push failure (diverged branch) | Run `npm run prototype update` to merge, then retry |
+| Push failure (network) | Check network, suggest retry |
+| PR creation failed after push | Tell user to run `npm run prototype publish` again |
+| "Not on a prototype branch" | Run `npm run prototype status`, then `create` or `switch` |
+| Nothing new to publish | Inform the user — no action needed |
+
+### Guard Rails
+
+- **Only edit `src/prototype/`** on prototype branches. See `prompts/PROTOTYPING.md` for the full allowed paths list.
+- **Never delete another user's prototype.** The CLI enforces this, but don't attempt it.
+- **Always confirm** before `publish` or `delete`. These have external side effects (PRs, deployments, branch deletion). For `delete`, confirm with the user in chat, then use `--force` to skip the interactive prompt (which can't be answered in a non-interactive shell).
+- **Don't run raw git branch/checkout** for prototype operations. The CLI handles stashing, naming conventions, and metadata.
+
+### Metadata
+
+Prototypes have two metadata files:
+- `prototype.json` — User-editable (name, description, tags). Safe to edit on prototype branches. Created by `npm run prototype create`.
+- `public/metadata.json` — Generated at build/deploy time (includes author, timestamps, fork lineage). Do not edit directly.

@@ -50,6 +50,7 @@ jobs:
             "package.json"
             "package-lock.json"
             "public/custom-icons/"
+            "prototype.json"
           )
 
           VIOLATIONS=()

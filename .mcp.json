@@ -6,11 +6,11 @@
 		},
 		"grafana-ui": {
 			"type": "stdio",
-			"command": "npx",
-			"args": ["@shelldandy/grafana-ui-mcp-server"],
-			"env": {
-				"GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
-			}
+			"command": "sh",
+			"args": [
+				"-c",
+				"GITHUB_PERSONAL_ACCESS_TOKEN=$(gh auth token) npx @shelldandy/grafana-ui-mcp-server"
+			]
 		}
 	}
 }

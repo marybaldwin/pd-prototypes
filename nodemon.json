@@ -1,5 +1,0 @@
-{
-	"watch": ["server"],
-	"ignore": ["src/**", "public/**", "docs/**", "scripts/**", "*.md"],
-	"ext": "ts,js,json"
-}

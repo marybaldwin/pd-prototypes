@@ -1,8 +1,7 @@
 import { execSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import * as net from 'node:net';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { GitHubOperations } from '../server/github.js';
+import pc from 'picocolors';
 
 const projectRoot = process.cwd();
 
@@ -17,100 +16,56 @@ const results: CheckResult[] = [];
 
 function addCheck(result: CheckResult): void {
 	results.push(result);
-	const icon = result.passed ? '✅' : '❌';
-	console.log(`${icon} ${result.name}: ${result.message}`);
+	const icon = result.passed ? pc.green('✔') : pc.red('✘');
+	console.log(
+		`${icon} ${pc.bold(result.name)}: ${result.passed ? result.message : pc.red(result.message)}`,
+	);
 	if (!result.passed && result.suggestion) {
-		console.log(`   💡 ${result.suggestion}`);
+		console.log(`  ${pc.yellow('→')} ${pc.dim(result.suggestion)}`);
 	}
 }
 
-function checkPortWithLsof(port: number): boolean {
-	// Returns true if port is AVAILABLE, false if port is IN USE
+function run(cmd: string): string {
+	return execSync(cmd, { encoding: 'utf-8', stdio: ['pipe', 'pipe', 'ignore'] }).trim();
+}
+
+function checkPort(port: number): boolean {
 	try {
-		// Use lsof to check if anything is listening on the port (more reliable)
 		const result = execSync(`lsof -i :${port} -sTCP:LISTEN -t`, {
 			encoding: 'utf8',
-			stdio: ['pipe', 'pipe', 'ignore'], // Suppress stderr
+			stdio: ['pipe', 'pipe', 'ignore'],
 		}).trim();
-
-		// If we got output, something is listening
-		return result.length === 0; // Empty = available, has PID = in use
-	} catch (_err) {
-		// lsof returns non-zero exit code if nothing found = port available
-		return true;
-	}
-}
-
-async function checkPort(port: number): Promise<boolean> {
-	// Try lsof first (most reliable on Unix systems)
-	try {
-		return checkPortWithLsof(port);
+		return result.length === 0; // Empty = available
 	} catch {
-		// Fallback to socket connection test if lsof fails
-		return new Promise((resolve) => {
-			const client = new net.Socket();
-			let resolved = false;
-
-			const finish = (available: boolean) => {
-				if (!resolved) {
-					resolved = true;
-					client.destroy();
-					resolve(available);
-				}
-			};
-
-			client.setTimeout(1000);
-
-			client.on('connect', () => {
-				finish(false); // Port IN USE
-			});
-
-			client.on('error', (err: unknown) => {
-				const code = err && typeof err === 'object' && 'code' in err ? err.code : null;
-				finish(code === 'ECONNREFUSED');
-			});
-
-			client.on('timeout', () => {
-				finish(false);
-			});
-
-			client.connect({ port, host: '127.0.0.1' });
-		});
+		return true; // lsof error = port available
 	}
 }
 
 async function main() {
-	console.log('\n🔍 Running health check...\n');
-	console.log('📋 Core Requirements:\n');
+	console.log(`\n${pc.bold('Health Check')}`);
+	console.log(`${pc.dim('─'.repeat(50))}\n`);
+	console.log(`${pc.dim('Core Requirements:')}\n`);
 
-	// 1. Check Node.js version
+	// 1. Node.js version
 	const nodeVersion = process.version;
 	const majorVersion = parseInt(nodeVersion.slice(1).split('.')[0], 10);
 	const minVersion = 24;
 
-	if (majorVersion >= minVersion) {
-		addCheck({
-			name: 'Node.js version',
-			passed: true,
-			message: `${nodeVersion} (>= ${minVersion})`,
-		});
-	} else {
-		addCheck({
-			name: 'Node.js version',
-			passed: false,
-			message: `${nodeVersion} (need >= ${minVersion})`,
-			suggestion: 'Install Volta: curl https://get.volta.sh | bash',
-		});
-	}
+	addCheck({
+		name: 'Node.js',
+		passed: majorVersion >= minVersion,
+		message:
+			majorVersion >= minVersion
+				? `${nodeVersion} (>= ${minVersion})`
+				: `${nodeVersion} (need >= ${minVersion})`,
+		suggestion:
+			majorVersion < minVersion ? 'Install Volta: curl https://get.volta.sh | bash' : undefined,
+	});
 
-	// 2. Check npm
+	// 2. npm
 	try {
-		const npmVersion = execSync('npm --version', { encoding: 'utf8' }).trim();
-		addCheck({
-			name: 'npm',
-			passed: true,
-			message: `v${npmVersion}`,
-		});
+		const npmVersion = run('npm --version');
+		addCheck({ name: 'npm', passed: true, message: `v${npmVersion}` });
 	} catch {
 		addCheck({
 			name: 'npm',
@@ -120,14 +75,10 @@ async function main() {
 		});
 	}
 
-	// 3. Check Git
+	// 3. Git
 	try {
-		const gitVersion = execSync('git --version', { encoding: 'utf8' }).trim();
-		addCheck({
-			name: 'Git',
-			passed: true,
-			message: gitVersion,
-		});
+		const gitVersion = run('git --version');
+		addCheck({ name: 'Git', passed: true, message: gitVersion });
 	} catch {
 		addCheck({
 			name: 'Git',
@@ -137,24 +88,49 @@ async function main() {
 		});
 	}
 
-	// 4. Check node_modules
-	const nodeModulesPath = join(projectRoot, 'node_modules');
-	if (existsSync(nodeModulesPath)) {
+	// 4. GitHub CLI (gh)
+	try {
+		const ghVersion = run('gh --version').split('\n')[0];
+		addCheck({ name: 'GitHub CLI', passed: true, message: ghVersion });
+	} catch {
 		addCheck({
-			name: 'Dependencies',
-			passed: true,
-			message: 'Installed',
-		});
-	} else {
-		addCheck({
-			name: 'Dependencies',
+			name: 'GitHub CLI',
 			passed: false,
-			message: 'Not installed',
-			suggestion: 'Run: npm install',
+			message: 'Not found',
+			suggestion: 'Install: brew install gh',
 		});
 	}
 
-	// 5. Check Grafana icons (across all directories)
+	// 5. gh auth status
+	try {
+		const authOutput = run('gh auth status');
+		const usernameMatch = authOutput.match(/Logged in to .+ account (.+?)[\s(]/);
+		const username = usernameMatch ? usernameMatch[1] : 'authenticated';
+		addCheck({
+			name: 'GitHub auth',
+			passed: true,
+			message: `Authenticated (${username})`,
+		});
+	} catch {
+		addCheck({
+			name: 'GitHub auth',
+			passed: false,
+			message: 'Not authenticated',
+			suggestion: 'Run: gh auth login',
+		});
+	}
+
+	// 6. Dependencies
+	const nodeModulesPath = join(projectRoot, 'node_modules');
+	const depsInstalled = existsSync(nodeModulesPath);
+	addCheck({
+		name: 'Dependencies',
+		passed: depsInstalled,
+		message: depsInstalled ? 'Installed' : 'Not installed',
+		suggestion: depsInstalled ? undefined : 'Run: npm install',
+	});
+
+	// 7. Grafana icons
 	const iconsBasePath = join(projectRoot, 'public', 'build', 'img', 'icons');
 	const iconDirs = ['mono', 'solid', 'unicons', 'custom'];
 	let totalIconCount = 0;
@@ -162,8 +138,7 @@ async function main() {
 	for (const dir of iconDirs) {
 		const dirPath = join(iconsBasePath, dir);
 		if (existsSync(dirPath)) {
-			const count = readdirSync(dirPath).filter((f) => f.endsWith('.svg')).length;
-			totalIconCount += count;
+			totalIconCount += readdirSync(dirPath).filter((f) => f.endsWith('.svg')).length;
 		}
 	}
 
@@ -173,40 +148,25 @@ async function main() {
 			passed: true,
 			message: `${totalIconCount} icons downloaded`,
 		});
-	} else if (totalIconCount > 0) {
-		addCheck({
-			name: 'Grafana icons',
-			passed: false,
-			message: `Only ${totalIconCount} icons found (incomplete)`,
-			suggestion: 'Run: npm run sync-icons',
-		});
 	} else {
 		addCheck({
 			name: 'Grafana icons',
 			passed: false,
-			message: 'Not downloaded',
+			message: totalIconCount > 0 ? `Only ${totalIconCount} icons (incomplete)` : 'Not downloaded',
 			suggestion: 'Run: npm run sync-icons',
 		});
 	}
 
-	// 6. Check fonts
+	// 8. Fonts
 	const fontsPath = join(projectRoot, 'public', 'fonts', 'inter');
 	if (existsSync(fontsPath)) {
 		const fontCount = readdirSync(fontsPath).filter((f) => f.endsWith('.woff2')).length;
-		if (fontCount > 0) {
-			addCheck({
-				name: 'Fonts',
-				passed: true,
-				message: `${fontCount} fonts downloaded`,
-			});
-		} else {
-			addCheck({
-				name: 'Fonts',
-				passed: false,
-				message: 'Not downloaded',
-				suggestion: 'Run: npm run download-fonts',
-			});
-		}
+		addCheck({
+			name: 'Fonts',
+			passed: fontCount > 0,
+			message: fontCount > 0 ? `${fontCount} fonts downloaded` : 'Not downloaded',
+			suggestion: fontCount === 0 ? 'Run: npm run download-fonts' : undefined,
+		});
 	} else {
 		addCheck({
 			name: 'Fonts',
@@ -216,173 +176,87 @@ async function main() {
 		});
 	}
 
-	// 7. Check GitHub token
-	const envPath = join(projectRoot, '.env.local');
-	if (existsSync(envPath)) {
-		const envContent = readFileSync(envPath, 'utf8');
-		const tokenMatch = envContent.match(/GITHUB_TOKEN=(.+)/);
-		if (tokenMatch) {
-			const token = tokenMatch[1].trim();
+	// 9. Dev server port
+	const portAvailable = checkPort(5200);
+	const devServerRunning = !portAvailable;
 
-			// Try to validate token and get username
-			try {
-				const validation = await GitHubOperations.validateToken(token);
-
-				if (validation.valid && validation.username) {
-					addCheck({
-						name: 'GitHub token',
-						passed: true,
-						message: `Configured (${validation.username})`,
-					});
-				} else {
-					addCheck({
-						name: 'GitHub token',
-						passed: false,
-						message: 'Invalid token',
-						suggestion: 'Run "npm start" and follow the setup wizard to reconfigure',
-					});
-				}
-			} catch (_error) {
-				// If validation fails, still show token is configured but couldn't validate
-				addCheck({
-					name: 'GitHub token',
-					passed: true,
-					message: 'Configured (validation failed)',
-				});
-			}
-		} else {
-			addCheck({
-				name: 'GitHub token',
-				passed: false,
-				message: 'Not configured',
-				suggestion: 'Run "npm start" and follow the setup wizard',
-			});
-		}
+	if (devServerRunning) {
+		console.log(
+			`\n${pc.green('✔')} ${pc.bold('Dev server')}: Running on ${pc.cyan('http://localhost:5200')}`,
+		);
 	} else {
-		addCheck({
-			name: 'GitHub token',
-			passed: false,
-			message: 'Not configured',
-			suggestion: 'Run "npm start" and follow the setup wizard',
-		});
+		addCheck({ name: 'Port 5200', passed: true, message: 'Available' });
 	}
 
-	// 8. Check ports and detect if dev server is running
-	const port5200Available = await checkPort(5200);
-	const port3200Available = await checkPort(3200);
+	// Optional Features
+	console.log(`\n${pc.dim('Optional:')}\n`);
 
-	// Detect various server states
-	const bothInUse = !port5200Available && !port3200Available;
-	const onlyBackendInUse = port5200Available && !port3200Available;
-	const onlyFrontendInUse = !port5200Available && port3200Available;
-	const devServerRunning = bothInUse; // Track if server is already running
+	try {
+		const voltaVersion = run('volta --version');
+		console.log(`${pc.green('✔')} ${pc.bold('Volta')}: v${voltaVersion}`);
+	} catch {
+		console.log(`${pc.dim('·')} ${pc.bold('Volta')}: ${pc.dim('Not installed (optional)')}`);
+	}
 
-	if (bothInUse) {
-		// Both ports in use - dev server is running (THIS IS GOOD!)
-		console.log('\n✅ Port 5200 (frontend): Running');
-		console.log('✅ Port 3200 (backend): Running');
-		// Don't add checks - server already running is fine
-	} else if (onlyBackendInUse) {
-		// Only backend running - this is a PROBLEM
-		console.log('\n⚠️  Partial server state detected:\n');
-		addCheck({
-			name: 'Port 5200 (frontend)',
-			passed: false,
-			message: 'Vite not running',
-			suggestion: "Check terminal for Vite errors or wait if it's still starting",
-		});
-		console.log('✅ Port 3200 (backend): Running\n');
-	} else if (onlyFrontendInUse) {
-		// Only frontend running - also a PROBLEM
-		console.log('\n⚠️  Partial server state detected:\n');
-		console.log('✅ Port 5200 (frontend): Running');
-		addCheck({
-			name: 'Port 3200 (backend)',
-			passed: false,
-			message: 'Backend not running',
-			suggestion: 'Check terminal for backend errors',
-		});
+	try {
+		run('claude --version');
+		console.log(`${pc.green('✔')} ${pc.bold('Claude CLI')}: Available`);
+	} catch {
+		console.log(`${pc.dim('·')} ${pc.bold('Claude CLI')}: ${pc.dim('Not found (optional)')}`);
+	}
+
+	// Figma MCP server (HTTP on port 3845)
+	const figmaPort = 3845;
+	const figmaRunning = !checkPort(figmaPort);
+	if (figmaRunning) {
+		console.log(
+			`${pc.green('✔')} ${pc.bold('Figma MCP')}: Running on ${pc.cyan(`http://127.0.0.1:${figmaPort}`)}`,
+		);
 	} else {
-		// Both ports available - ready to start server (THIS IS GOOD!)
-		addCheck({
-			name: 'Port 5200 (frontend)',
-			passed: true,
-			message: 'Available',
-		});
-		addCheck({
-			name: 'Port 3200 (backend)',
-			passed: true,
-			message: 'Available',
-		});
+		console.log(
+			`${pc.dim('·')} ${pc.bold('Figma MCP')}: ${pc.dim('Not running (start Figma Dev Mode to enable)')}`,
+		);
 	}
 
-	// Optional Features Section
-	console.log('\n🔧 Optional Features:\n');
-
-	// 9. Check if Volta is available
+	// grafana-ui MCP server (uses gh auth token automatically)
 	try {
-		const voltaVersion = execSync('volta --version', {
-			encoding: 'utf8',
-		}).trim();
-		console.log(`✅ Volta: v${voltaVersion} (recommended)`);
+		run('gh auth token');
+		console.log(
+			`${pc.green('✔')} ${pc.bold('grafana-ui MCP')}: ${pc.dim('gh auth token available')}`,
+		);
 	} catch {
-		console.log(`ℹ️  Volta: Not installed (optional)`);
-	}
-
-	// 10. Check Claude CLI (optional - for MCP status)
-	try {
-		const claudeVersion = execSync('claude --version', {
-			encoding: 'utf8',
-			stdio: ['pipe', 'pipe', 'ignore'],
-		}).trim();
-		console.log(`✅ Claude CLI: ${claudeVersion}`);
-	} catch {
-		console.log(`ℹ️  Claude CLI: Not found (optional)`);
-	}
-
-	// 11. Check Cursor Agent CLI (optional - for MCP status)
-	try {
-		// Try to get version first
-		try {
-			const cursorVersion = execSync('cursor-agent --version', {
-				encoding: 'utf8',
-				stdio: ['pipe', 'pipe', 'ignore'],
-				timeout: 1000,
-			}).trim();
-			console.log(`✅ Cursor Agent: ${cursorVersion}`);
-		} catch {
-			// If version fails, just check if it works
-			execSync('cursor-agent mcp list', {
-				encoding: 'utf8',
-				stdio: ['pipe', 'pipe', 'ignore'],
-				timeout: 2000,
-			});
-			console.log(`✅ Cursor Agent: Available`);
-		}
-	} catch {
-		console.log(`ℹ️  Cursor Agent: Not available (optional)`);
+		console.log(
+			`${pc.dim('·')} ${pc.bold('grafana-ui MCP')}: ${pc.dim('Needs gh auth login (optional)')}`,
+		);
 	}
 
 	// Summary
 	const passedCount = results.filter((r) => r.passed).length;
 	const totalCount = results.length;
 
-	console.log(`\n${'─'.repeat(50)}`);
+	console.log(`\n${pc.dim('─'.repeat(50))}`);
 
 	if (passedCount === totalCount) {
-		console.log("✅ All checks passed! You're ready to prototype.");
+		console.log(`${pc.green(pc.bold('All checks passed.'))} Ready to prototype.`);
 
 		// Context-aware next steps
+		const currentBranch = run('git rev-parse --abbrev-ref HEAD');
+
 		if (devServerRunning) {
-			console.log('\n🌐 Your app is running at http://localhost:5200\n');
+			console.log(`\n  ${pc.dim('Dev server running at')} ${pc.cyan('http://localhost:5200')}\n`);
+		} else if (currentBranch === 'main' || currentBranch === 'cli-migration') {
+			console.log(`\n  ${pc.dim('Next:')} npx prototype create ${pc.cyan('<name>')}\n`);
+		} else if (currentBranch.startsWith('p/')) {
+			console.log(`\n  ${pc.dim('Next:')} npm run dev\n`);
 		} else {
-			console.log('\n🚀 Run "npm start" to begin!\n');
+			console.log(`\n  ${pc.dim('Next:')} npx prototype --help\n`);
 		}
+
 		process.exit(0);
 	} else {
 		const failedCount = totalCount - passedCount;
-		console.log(`⚠️  ${failedCount} check(s) need attention.`);
-		console.log('\n💡 Follow the suggestions above to resolve issues.\n');
+		console.log(`${pc.yellow(pc.bold(`${failedCount} check(s) need attention.`))}`);
+		console.log(`\n  ${pc.dim('Follow the suggestions above to resolve issues.')}\n`);
 		process.exit(1);
 	}
 }
