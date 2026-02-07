@@ -52,6 +52,8 @@
 		"@types/react-dom": "^18.3.0",
 		"@vitejs/plugin-react": "^5.1.1",
 		"@vitest/coverage-v8": "^4.0.10",
+		"agentation": "^2.1.1",
+		"baseline-browser-mapping": "^2.9.19",
 		"husky": "^9.1.7",
 		"jsdom": "^27.2.0",
 		"tsx": "^4.21.0",
