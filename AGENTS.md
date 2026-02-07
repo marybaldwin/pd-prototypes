@@ -20,6 +20,7 @@ If you cannot follow a rule, you MUST explain why and get user approval.
 - MUST: Check @prompts/PROTOTYPING.md and @prompts/CODE.md - these are important
 - MUST: Warn the user immediately if they ask for something that contradicts PRINCIPLES.md or CODE.md
 - MUST: For ANY UI code, confirm you're using `useStyles2()` and theme tokens before implementing
+- MUST: Run `npm run format:fix` before committing to apply Biome formatting. The pre-push hook will catch unformatted code, but formatting should be included in the commit itself, not left as a separate diff.
 
 ## Enforcement
 
