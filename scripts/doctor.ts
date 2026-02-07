@@ -221,7 +221,9 @@ async function main() {
 	// grafana-ui MCP server (uses gh auth token automatically)
 	try {
 		run('gh auth token');
-		console.log(`${pc.green('✔')} ${pc.bold('grafana-ui MCP')}: ${pc.dim('gh auth token available')}`);
+		console.log(
+			`${pc.green('✔')} ${pc.bold('grafana-ui MCP')}: ${pc.dim('gh auth token available')}`,
+		);
 	} catch {
 		console.log(
 			`${pc.dim('·')} ${pc.bold('grafana-ui MCP')}: ${pc.dim('Needs gh auth login (optional)')}`,

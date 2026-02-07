@@ -7,7 +7,10 @@
 		"grafana-ui": {
 			"type": "stdio",
 			"command": "sh",
-			"args": ["-c", "GITHUB_PERSONAL_ACCESS_TOKEN=$(gh auth token) npx @shelldandy/grafana-ui-mcp-server"]
+			"args": [
+				"-c",
+				"GITHUB_PERSONAL_ACCESS_TOKEN=$(gh auth token) npx @shelldandy/grafana-ui-mcp-server"
+			]
 		}
 	}
 }
