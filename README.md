@@ -28,6 +28,17 @@ npm run dev
 
 **Having issues?** Run `npm run doctor` to diagnose problems.
 
+## Skins
+
+Prototypes have a **skin** that determines the component kit and styling rules:
+
+| Skin | What you get | Create with |
+|------|-------------|-------------|
+| **default** | `@grafana/ui` components, `useStyles2()`, Grafana theme tokens, `@grafana/ui` icons | `npx prototype create <name>` |
+| **lofi** | `@/lofi` wireframe components, `lucide-react` icons, inline styles, `motion/react` animations | `npx prototype create <name> --lofi` |
+
+Lo-fi prototypes use a wireframe aesthetic (dashed borders, light background, no Grafana theming) for communicating concepts and layout ideas without visual polish. Motion is included by default for transitions and interaction feedback.
+
 ## CLI Reference
 
 ### Create & Manage
@@ -35,6 +46,7 @@ npm run dev
 | Command | Description |
 |---------|-------------|
 | `npx prototype create <name>` | Create new prototype branch |
+| `npx prototype create <name> --lofi` | Create lo-fi wireframe prototype |
 | `npx prototype fork <user/name>` | Fork a prototype with lineage tracking |
 | `npx prototype delete <name>` | Delete prototype (confirms first, `--force` to skip) |
 
