@@ -6,6 +6,86 @@ import { defineConfig } from 'vite';
 export default defineConfig(({ mode }) => ({
 	plugins: [
 		react(),
+		// Eliminate font flash: preload font files AND register @font-face in static HTML.
+		// Grafana's GlobalStyles registers @font-face via Emotion at runtime (after React mounts),
+		// which causes FOUT. By putting both preload hints and @font-face in the HTML <head>,
+		// the browser has everything it needs from first paint.
+		{
+			name: 'preload-fonts',
+			transformIndexHtml() {
+				const fontBase = '/fonts/';
+				return [
+					{
+						tag: 'link',
+						attrs: {
+							rel: 'preload',
+							as: 'font',
+							type: 'font/woff2',
+							href: `${fontBase}inter/Inter-Regular.woff2`,
+							crossorigin: '',
+						},
+						injectTo: 'head-prepend',
+					},
+					{
+						tag: 'link',
+						attrs: {
+							rel: 'preload',
+							as: 'font',
+							type: 'font/woff2',
+							href: `${fontBase}inter/Inter-Medium.woff2`,
+							crossorigin: '',
+						},
+						injectTo: 'head-prepend',
+					},
+					{
+						tag: 'style',
+						children: [
+							// font-display: optional — use the font if cached/preloaded, otherwise stick with
+							// system font for this page load. No swap = no flash. Preload ensures the font is
+							// available on every load after the first.
+							`@font-face { font-family: "Inter"; font-style: normal; font-weight: 400; font-display: optional; src: url("${fontBase}inter/Inter-Regular.woff2") format("woff2"); }`,
+							`@font-face { font-family: "Inter"; font-style: normal; font-weight: 500; font-display: optional; src: url("${fontBase}inter/Inter-Medium.woff2") format("woff2"); }`,
+							`@font-face { font-family: "Inter"; font-style: italic; font-weight: 400; font-display: optional; src: url("${fontBase}inter/Inter-Italic.woff2") format("woff2"); }`,
+							`@font-face { font-family: "Inter"; font-style: italic; font-weight: 500; font-display: optional; src: url("${fontBase}inter/Inter-MediumItalic.woff2") format("woff2"); }`,
+							`@font-face { font-family: "Roboto Mono"; font-style: normal; font-weight: 400; font-display: optional; src: url("${fontBase}roboto/L0xTDF4xlVMF-BfR8bXMIhJHg45mwgGEFl0_3vrtSM1J-gEPT5Ese6hmHSh0mQ.woff2") format("woff2"); }`,
+							`@font-face { font-family: "Roboto Mono"; font-style: normal; font-weight: 500; font-display: optional; src: url("${fontBase}roboto/L0xTDF4xlVMF-BfR8bXMIhJHg45mwgGEFl0_3vrtSM1J-gEPT5Ese6hmHSh0mQ.woff2") format("woff2"); }`,
+							`html, body { font-family: Inter, system-ui, sans-serif; }`,
+						].join('\n'),
+						injectTo: 'head-prepend',
+					},
+				];
+			},
+		},
+		// Inject lo-fi skin styles directly into HTML before first paint (no flash).
+		// Dev: reads prototype.json from project root.
+		// Prod: reads public/metadata.json (generated at build time).
+		{
+			name: 'lofi-skin',
+			transformIndexHtml(html) {
+				try {
+					const configPath =
+						mode === 'production'
+							? join(__dirname, 'public', 'metadata.json')
+							: join(__dirname, 'prototype.json');
+					if (existsSync(configPath)) {
+						const config = JSON.parse(readFileSync(configPath, 'utf-8'));
+						if (config.skin === 'lofi') {
+							const bg = '#f7f7f8';
+							const fg = '#27272a';
+							html = html.replace(
+								'<html lang="en">',
+								`<html lang="en" class="lofi" style="background:${bg};color:${fg}">`,
+							);
+							html = html.replace('<body>', `<body style="background:${bg};color:${fg}">`);
+							return html;
+						}
+					}
+				} catch {
+					/* no config — default skin */
+				}
+				return html;
+			},
+		},
 		// Custom plugin to inject page title at build time
 		mode === 'production' && {
 			name: 'inject-title',
