@@ -13,59 +13,46 @@ function buildDeeplink(prompt: string): string {
 	return `${DEEPLINK_BASE}${encodeURIComponent(prompt)}`;
 }
 
-const fullFidelityPrompts = [
+/** Stub for Next fidelity — matches Prototype.tsx NEXT_STUB_PROMPT (Next not in UI yet). */
+const NEXT_STUB_PROMPT = 'In this pd-prototypes project, coming soon — Next mode is not available yet.';
+
+const cards = [
 	{
 		title: 'Draggable dashboard',
-		prompt:
-			'In this pd-prototypes project, build a dashboard with draggable content panels arranged in a grid. Include stat cards, a bar chart, and a data table with realistic static mock data. Show visual drop zone indicators when dragging.',
+		full: 'In this pd-prototypes project, build a dashboard with draggable content panels arranged in a grid. Include stat cards, a bar chart, and a data table with realistic static mock data. Show visual drop zone indicators when dragging.',
+		lofi: 'In this pd-prototypes project, create a lo-fi wireframe prototype of a monitoring dashboard with stat panels, a time-series chart placeholder, and a service health data table. Use wireframe components with realistic static labels.',
+		next: NEXT_STUB_PROMPT,
 	},
 	{
 		title: 'Editable data table',
-		prompt:
-			'In this pd-prototypes project, build a data table with inline editing, bulk actions, and a slide-out detail panel for a Grafana admin experience',
+		full: 'In this pd-prototypes project, build a data table with inline editing, bulk actions, and a slide-out detail panel for a Grafana admin experience',
+		lofi: 'In this pd-prototypes project, create a lo-fi wireframe prototype of a data table with sortable columns, row actions, and an expandable detail row. Use wireframe components with realistic labels.',
+		next: NEXT_STUB_PROMPT,
 	},
 	{
-		title: 'Branching wizard',
-		prompt:
-			'In this pd-prototypes project, build a multi-step wizard for connecting a data source. Include 3–4 steps with a progress indicator, a branching choice on step 2 (e.g. Prometheus vs Loki with different config fields), and realistic form labels. Show back/next navigation and a summary/confirm step at the end.',
+		title: 'Guided troubleshooting',
+		full: 'In this pd-prototypes project, build a guided troubleshooting wizard for diagnosing "no data" in a Grafana dashboard. Branch based on yes/no answers — e.g. "Is the data source reachable?" leads to different diagnostic paths. Vary the step types: some steps show a status check with pass/fail, others show a checklist of things to try, others ask a question. Include a progress indicator and back navigation.',
+		lofi: 'In this pd-prototypes project, create a lo-fi wireframe prototype of a guided troubleshooting flow for diagnosing "no data" in a dashboard. Branch based on yes/no answers with varied step types: status checks, checklists, and questions. Use wireframe components with realistic labels.',
+		next: NEXT_STUB_PROMPT,
 	},
 	{
 		title: 'Searchable card grid',
-		prompt:
-			'In this pd-prototypes project, build a card grid with search, tag filtering, and a detail modal, like a Grafana plugin catalog',
+		full: 'In this pd-prototypes project, build a card grid with search, tag filtering, and a detail modal, like a Grafana plugin catalog',
+		lofi: 'In this pd-prototypes project, create a lo-fi wireframe prototype of a card catalog with a search bar, tag filters, and placeholder cards. Use wireframe components with realistic labels.',
+		next: NEXT_STUB_PROMPT,
 	},
 ];
 
-const lofiPrompts = [
-	{
-		title: 'Wireframe dashboard',
-		prompt:
-			'In this pd-prototypes project, create a lo-fi wireframe prototype of a monitoring dashboard with stat panels, a time-series chart placeholder, and a service health data table. Use wireframe components with realistic static labels.',
-	},
-	{
-		title: 'Wireframe data table',
-		prompt:
-			'In this pd-prototypes project, create a lo-fi wireframe prototype of a data table with sortable columns, row actions, and an expandable detail row -- use wireframe components',
-	},
-	{
-		title: 'Wireframe multi-step flow',
-		prompt:
-			'In this pd-prototypes project, create a lo-fi wireframe prototype of a multi-step flow with branching paths and a progress bar -- use wireframe components, keep it conceptual',
-	},
-	{
-		title: 'Wireframe card catalog',
-		prompt:
-			'In this pd-prototypes project, create a lo-fi wireframe prototype of a card catalog with a search bar, tag filters, and placeholder cards -- use wireframe components',
-	},
-];
-
-const allPrompts = [...fullFidelityPrompts, ...lofiPrompts];
+const allPrompts = cards.flatMap((c) => [
+	{ title: `${c.title} (full)`, prompt: c.full },
+	{ title: `${c.title} (lofi)`, prompt: c.lofi },
+	{ title: `${c.title} (next)`, prompt: c.next },
+]);
 
 describe('Welcome page deeplinks', () => {
-	it('has exactly 8 prompts (4 full-fidelity + 4 lofi)', () => {
-		expect(fullFidelityPrompts).toHaveLength(4);
-		expect(lofiPrompts).toHaveLength(4);
-		expect(allPrompts).toHaveLength(8);
+	it('has exactly 4 cards with 3 prompts each (12 total)', () => {
+		expect(cards).toHaveLength(4);
+		expect(allPrompts).toHaveLength(12);
 	});
 
 	for (const { title, prompt } of allPrompts) {
@@ -94,9 +81,21 @@ describe('Welcome page deeplinks', () => {
 		});
 	}
 
-	it('lofi prompts mention wireframe components', () => {
-		for (const { prompt } of lofiPrompts) {
-			expect(prompt).toMatch(/wireframe/i);
+	it('lofi prompts mention wireframe', () => {
+		for (const card of cards) {
+			expect(card.lofi).toMatch(/wireframe/i);
+		}
+	});
+
+	it('full-fidelity prompts do not mention wireframe', () => {
+		for (const card of cards) {
+			expect(card.full).not.toMatch(/wireframe/i);
+		}
+	});
+
+	it('next prompts are stub (not yet available)', () => {
+		for (const card of cards) {
+			expect(card.next).toMatch(/coming soon/i);
 		}
 	});
 });

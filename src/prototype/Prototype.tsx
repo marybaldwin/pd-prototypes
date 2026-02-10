@@ -1,82 +1,240 @@
-import { Box, Card, Divider, Text, lofi } from '@/lofi';
-import { GitBranch, LayoutDashboard, LayoutGrid, Pencil, Table2 } from 'lucide-react';
+import { FlaskConical, GitBranch, LayoutDashboard, LayoutGrid, Pencil, Table2 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { type CSSProperties, type ReactNode, useState } from 'react';
+import { type CSSProperties, type ReactNode, useCallback, useRef, useState } from 'react';
+import { Box, Card, lofi, Text } from '@/lofi';
+
+/* ── Types ────────────────────────────────────────────────── */
+
+enum Fidelity {
+	Full = 'full',
+	Lofi = 'lofi',
+	Next = 'next',
+}
 
 interface StartingPoint {
 	title: string;
 	description: string;
-	prompt: string;
+	prompt: Record<Fidelity, string>;
 	icon: ReactNode;
 }
 
-const fullFidelityCards: StartingPoint[] = [
+/* ── Cards ────────────────────────────────────────────────── */
+
+/** Stub prompt for Next fidelity — mode not yet available (Next hidden from UI). */
+const NEXT_STUB_PROMPT = 'In this pd-prototypes project, coming soon — Next mode is not available yet.';
+
+const cards: StartingPoint[] = [
 	{
 		title: 'Draggable dashboard',
-		description:
-			'Explore layout patterns for monitoring views, admin consoles, or workspace dashboards',
-		prompt:
-			'In this pd-prototypes project, build a dashboard with draggable content panels arranged in a grid. Include stat cards, a bar chart, and a data table with realistic static mock data. Show visual drop zone indicators when dragging.',
+		description: 'Layout patterns for monitoring views, admin consoles, or workspace dashboards',
+		prompt: {
+			[Fidelity.Full]:
+				'In this pd-prototypes project, build a dashboard with draggable content panels arranged in a grid. Include stat cards, a bar chart, and a data table with realistic static mock data. Show visual drop zone indicators when dragging.',
+			[Fidelity.Lofi]:
+				'In this pd-prototypes project, create a lo-fi wireframe prototype of a monitoring dashboard with stat panels, a time-series chart placeholder, and a service health data table. Use wireframe components with realistic static labels.',
+			[Fidelity.Next]: NEXT_STUB_PROMPT,
+		},
 		icon: <LayoutDashboard size={20} strokeWidth={1.5} />,
 	},
 	{
 		title: 'Editable data table',
-		description: 'Good for resource management, alert rules, or configuration lists',
-		prompt:
-			'In this pd-prototypes project, build a data table with inline editing, bulk actions, and a slide-out detail panel for a Grafana admin experience',
+		description: 'Resource management, alert rules, or configuration lists',
+		prompt: {
+			[Fidelity.Full]:
+				'In this pd-prototypes project, build a data table with inline editing, bulk actions, and a slide-out detail panel for a Grafana admin experience',
+			[Fidelity.Lofi]:
+				'In this pd-prototypes project, create a lo-fi wireframe prototype of a data table with sortable columns, row actions, and an expandable detail row. Use wireframe components with realistic labels.',
+			[Fidelity.Next]: NEXT_STUB_PROMPT,
+		},
 		icon: <Table2 size={20} strokeWidth={1.5} />,
 	},
 	{
-		title: 'Branching wizard',
-		description: 'Onboarding flows, setup wizards, or guided troubleshooting',
-		prompt:
-			'In this pd-prototypes project, build a multi-step wizard for connecting a data source. Include 3–4 steps with a progress indicator, a branching choice on step 2 (e.g. Prometheus vs Loki with different config fields), and realistic form labels. Show back/next navigation and a summary/confirm step at the end.',
+		title: 'Guided troubleshooting',
+		description: 'Decision-tree flows where answers change the path and step count',
+		prompt: {
+			[Fidelity.Full]:
+				'In this pd-prototypes project, build a guided troubleshooting wizard for diagnosing "no data" in a Grafana dashboard. Branch based on yes/no answers — e.g. "Is the data source reachable?" leads to different diagnostic paths. Vary the step types: some steps show a status check with pass/fail, others show a checklist of things to try, others ask a question. Include a progress indicator and back navigation.',
+			[Fidelity.Lofi]:
+				'In this pd-prototypes project, create a lo-fi wireframe prototype of a guided troubleshooting flow for diagnosing "no data" in a dashboard. Branch based on yes/no answers with varied step types: status checks, checklists, and questions. Use wireframe components with realistic labels.',
+			[Fidelity.Next]: NEXT_STUB_PROMPT,
+		},
 		icon: <GitBranch size={20} strokeWidth={1.5} />,
 	},
 	{
 		title: 'Searchable card grid',
 		description:
 			'Discovery and catalog patterns — template galleries, integration marketplaces, or saved views',
-		prompt:
-			'In this pd-prototypes project, build a card grid with search, tag filtering, and a detail modal, like a Grafana plugin catalog',
+		prompt: {
+			[Fidelity.Full]:
+				'In this pd-prototypes project, build a card grid with search, tag filtering, and a detail modal, like a Grafana plugin catalog',
+			[Fidelity.Lofi]:
+				'In this pd-prototypes project, create a lo-fi wireframe prototype of a card catalog with a search bar, tag filters, and placeholder cards. Use wireframe components with realistic labels.',
+			[Fidelity.Next]: NEXT_STUB_PROMPT,
+		},
 		icon: <LayoutGrid size={20} strokeWidth={1.5} />,
 	},
 ];
 
-const lofiCards: StartingPoint[] = [
-	{
-		title: 'Wireframe dashboard',
-		description: 'Sketch panel layouts and information hierarchy',
-		prompt:
-			'In this pd-prototypes project, create a lo-fi wireframe prototype of a monitoring dashboard with stat panels, a time-series chart placeholder, and a service health data table. Use wireframe components with realistic static labels.',
-		icon: <LayoutDashboard size={20} strokeWidth={1.5} />,
-	},
-	{
-		title: 'Wireframe data table',
-		description: 'Sketch row layouts, actions, and detail views',
-		prompt:
-			'In this pd-prototypes project, create a lo-fi wireframe prototype of a data table with sortable columns, row actions, and an expandable detail row -- use wireframe components',
-		icon: <Table2 size={20} strokeWidth={1.5} />,
-	},
-	{
-		title: 'Wireframe multi-step flow',
-		description: 'Map out step sequences and decision points',
-		prompt:
-			'In this pd-prototypes project, create a lo-fi wireframe prototype of a multi-step flow with branching paths and a progress bar -- use wireframe components, keep it conceptual',
-		icon: <GitBranch size={20} strokeWidth={1.5} />,
-	},
-	{
-		title: 'Wireframe card catalog',
-		description: 'Block out search, filtering, and card layouts',
-		prompt:
-			'In this pd-prototypes project, create a lo-fi wireframe prototype of a card catalog with a search bar, tag filters, and placeholder cards -- use wireframe components',
-		icon: <LayoutGrid size={20} strokeWidth={1.5} />,
-	},
-];
+/* ── Helpers ──────────────────────────────────────────────── */
 
 function buildDeeplink(prompt: string): string {
 	return `https://cursor.com/link/prompt?text=${encodeURIComponent(prompt)}`;
 }
+
+/* ── Fidelity toggle ──────────────────────────────────────── */
+
+const toggleContainerStyle: CSSProperties = {
+	display: 'inline-flex',
+	border: `1px dashed ${lofi.color.border}`,
+	borderRadius: lofi.space.sm,
+	padding: 2,
+	overflow: 'hidden',
+};
+
+const tooltipBaseStyle: CSSProperties = {
+	position: 'absolute',
+	top: `calc(100% + ${lofi.space.sm}px)`,
+	padding: `${lofi.space.xs}px ${lofi.space.sm + 2}px`,
+	fontSize: lofi.font.sm,
+	fontFamily: lofi.font.family,
+	color: lofi.color.accentText,
+	background: lofi.color.text,
+	borderRadius: lofi.space.xs,
+	width: 'max-content',
+	maxWidth: 230,
+	textAlign: 'center' as const,
+	pointerEvents: 'none',
+	zIndex: 10,
+};
+
+function FidelityToggle({ value, onChange }: { value: Fidelity; onChange: (v: Fidelity) => void }) {
+	const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+	const [arrowLeft, setArrowLeft] = useState(0);
+	const wrapperRef = useRef<HTMLDivElement>(null);
+
+	const options = [
+		{
+			key: Fidelity.Full,
+			label: 'Grafana',
+			tooltip: 'Uses @grafana/ui components, theme tokens, and design patterns',
+			icon: (active: boolean) => (
+				<img
+					src="/build/img/icons/mono/grafana.svg"
+					alt=""
+					width={14}
+					height={14}
+					style={{
+						display: 'block',
+						filter: active ? 'brightness(0) invert(1)' : 'none',
+					}}
+				/>
+			),
+		},
+		{
+			key: Fidelity.Lofi,
+			label: 'Lo-fi',
+			tooltip: 'Quick wireframes with dashed borders and minimal styling',
+			icon: () => <Pencil size={14} strokeWidth={1.5} />,
+		},
+		{
+			key: Fidelity.Next,
+			label: 'Next',
+			tooltip: 'Coming soon — not available yet',
+			icon: () => <FlaskConical size={14} strokeWidth={1.5} />,
+		},
+	] as const;
+
+	const hoveredOpt = options.find((o) => o.key === hoveredKey);
+	const visibleOptions = options.filter((opt) => opt.key !== Fidelity.Next);
+
+	const handleMouseEnter = useCallback((key: string, btn: HTMLButtonElement) => {
+		setHoveredKey(key);
+		const wrapper = wrapperRef.current;
+		if (wrapper) {
+			const wrapperRect = wrapper.getBoundingClientRect();
+			const btnRect = btn.getBoundingClientRect();
+			setArrowLeft(btnRect.left + btnRect.width / 2 - wrapperRect.left);
+		}
+	}, []);
+
+	return (
+		<div
+			ref={wrapperRef}
+			style={{
+				position: 'relative',
+				display: 'inline-flex',
+				flexDirection: 'column',
+				alignItems: 'center',
+			}}
+		>
+			<div style={toggleContainerStyle}>
+				{visibleOptions.map((opt, i) => {
+					const active = value === opt.key;
+					const prevActive = i > 0 && value === visibleOptions[i - 1].key;
+					const showSep = i > 0 && !active && !prevActive;
+					const btnStyle: CSSProperties = {
+						display: 'inline-flex',
+						alignItems: 'center',
+						gap: 6,
+						whiteSpace: 'nowrap',
+						padding: `${lofi.space.xs}px ${lofi.space.md}px`,
+						fontSize: lofi.font.sm,
+						fontFamily: lofi.font.family,
+						fontWeight: active ? lofi.font.weight.bold : lofi.font.weight.normal,
+						color: active ? lofi.color.accentText : lofi.color.textMuted,
+						background: active ? lofi.color.accent : 'transparent',
+						borderRadius: active ? lofi.space.xs : 0,
+						borderLeft: showSep ? `1px dashed ${lofi.color.border}` : '1px solid transparent',
+						borderTop: 'none',
+						borderBottom: 'none',
+						borderRight: 'none',
+						outline: 'none',
+						cursor: 'pointer',
+						transition: 'background 0.15s, color 0.15s, border-color 0.15s',
+					};
+					return (
+						<button
+							key={opt.key}
+							type="button"
+							style={btnStyle}
+							onClick={() => onChange(opt.key)}
+							onMouseEnter={(e) => handleMouseEnter(opt.key, e.currentTarget)}
+							onMouseLeave={() => setHoveredKey(null)}
+						>
+							{opt.icon(active)}
+							{opt.label}
+						</button>
+					);
+				})}
+			</div>
+			{hoveredOpt && (
+				<>
+					<div
+						style={{
+							position: 'absolute',
+							top: '100%',
+							left: arrowLeft,
+							transform: 'translateX(-50%)',
+							marginTop: 3,
+							width: 0,
+							height: 0,
+							borderLeft: '5px solid transparent',
+							borderRight: '5px solid transparent',
+							borderBottom: `5px solid ${lofi.color.text}`,
+							pointerEvents: 'none',
+							zIndex: 11,
+						}}
+					/>
+					<div style={{ ...tooltipBaseStyle, left: '50%', transform: 'translateX(-50%)' }}>
+						{hoveredOpt.tooltip}
+					</div>
+				</>
+			)}
+		</div>
+	);
+}
+
+/* ── Card grid ────────────────────────────────────────────── */
 
 const gridStyle: CSSProperties = {
 	display: 'grid',
@@ -89,7 +247,7 @@ const gridStyle: CSSProperties = {
 const defaultBorder = `1px dashed ${lofi.color.border}`;
 const hoverBorder = `1px solid ${lofi.color.accent}`;
 
-function CardGrid({ cards, indexOffset = 0 }: { cards: StartingPoint[]; indexOffset?: number }) {
+function CardGrid({ fidelity }: { fidelity: Fidelity }) {
 	const [hovered, setHovered] = useState<string | null>(null);
 
 	return (
@@ -97,12 +255,12 @@ function CardGrid({ cards, indexOffset = 0 }: { cards: StartingPoint[]; indexOff
 			{cards.map((card, i) => (
 				<motion.a
 					key={card.title}
-					href={buildDeeplink(card.prompt)}
+					href={buildDeeplink(card.prompt[fidelity])}
 					initial={{ opacity: 0, y: 10 }}
 					animate={{
 						opacity: 1,
 						y: 0,
-						transition: { delay: (indexOffset + i) * 0.06, duration: 0.3 },
+						transition: { delay: i * 0.06, duration: 0.3 },
 					}}
 					whileHover={{ scale: 1.015, transition: { duration: 0.12 } }}
 					whileTap={{ scale: 0.985, transition: { duration: 0.08 } }}
@@ -135,11 +293,15 @@ function CardGrid({ cards, indexOffset = 0 }: { cards: StartingPoint[]; indexOff
 	);
 }
 
+/* ── Root ─────────────────────────────────────────────────── */
+
 /**
  * Welcome page — shown on main before a prototype is created.
  * Click a starting point to open Cursor with a pre-filled prompt.
  */
 export function Prototype() {
+	const [fidelity, setFidelity] = useState(Fidelity.Full);
+
 	return (
 		<Box
 			direction="column"
@@ -167,28 +329,17 @@ export function Prototype() {
 				</Box>
 			</motion.div>
 
-			{/* Full-fidelity starting points */}
-			<CardGrid cards={fullFidelityCards} />
+			{/* Fidelity toggle */}
+			<div style={{ marginBottom: lofi.space.md }}>
+				<FidelityToggle value={fidelity} onChange={setFidelity} />
+			</div>
 
-			{/* Lo-fi section */}
-			<Box direction="column" align="center" gap="md" style={{ width: '100%', maxWidth: 720 }}>
-				<Box direction="row" align="center" gap="sm" style={{ width: '100%' }}>
-					<Divider style={{ flex: 1 }} />
-					<Box direction="row" align="center" gap="xs">
-						<Pencil size={14} strokeWidth={1.5} color={lofi.color.textMuted} />
-						<Text muted size="sm">
-							or sketch a quick concept
-						</Text>
-					</Box>
-					<Divider style={{ flex: 1 }} />
-				</Box>
-
-				<CardGrid cards={lofiCards} indexOffset={fullFidelityCards.length} />
-			</Box>
+			{/* Starting points */}
+			<CardGrid fidelity={fidelity} />
 
 			{/* Footer nudge */}
 			<Text muted size="sm">
-				Or just describe what you want to build in Cursor&rsquo;s chat
+				Or just describe what you want to build in your Agent&rsquo;s chat
 			</Text>
 		</Box>
 	);
