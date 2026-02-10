@@ -14,6 +14,10 @@ Before writing ANY code, if you are on a prototype branch, DO NOT ever add code 
 
 Every visible element should be functional or be the concept under test. Don't add non-interactive navigation, sidebars, or headers just to fill out the layout. If a sidebar isn't the thing being prototyped, leave it out.
 
+## Basic responsiveness
+
+Layouts should not require horizontal scrolling. Use flexible grids (`auto-fill`/`auto-fit` with `minmax()`) or flex wrap so content stacks naturally on narrower viewports.
+
 ## Skins
 
 Prototypes have a `skin` that determines which component kit and styling rules apply. Set it in `prototype.json` or via the `--lofi` flag on create.
