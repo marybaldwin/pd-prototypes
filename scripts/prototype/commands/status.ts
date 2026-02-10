@@ -29,6 +29,7 @@ export function cmdStatus(): void {
 	if (existsSync('prototype.json')) {
 		try {
 			const config = JSON.parse(readFileSync('prototype.json', 'utf-8'));
+			if (config.skin && config.skin !== 'default') field('Skin', pc.cyan(config.skin));
 			if (config.description) field('Desc', config.description);
 			if (config.tags?.length) field('Tags', config.tags.join(pc.dim(', ')));
 		} catch {

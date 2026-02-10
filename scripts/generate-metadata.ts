@@ -11,6 +11,7 @@ interface PrototypeConfig {
 	name: string;
 	description?: string;
 	tags?: string[];
+	skin?: string;
 }
 
 interface ForkLineage {
@@ -23,6 +24,7 @@ interface PrototypeMetadata {
 	name: string;
 	description?: string;
 	tags: string[];
+	skin?: string;
 	author?: string;
 	createdAt?: string;
 	buildTime: string;
@@ -109,6 +111,7 @@ const metadata: PrototypeMetadata = {
 	name: config?.name ?? branchInfo.name,
 	description: config?.description || undefined,
 	tags: config?.tags ?? [],
+	skin: config?.skin || undefined,
 
 	// System fields (regenerated from git, not user-editable)
 	author: branchInfo.username,
