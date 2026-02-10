@@ -93,6 +93,11 @@ export default defineConfig(({ mode }) => ({
 			},
 		},
 	].filter(Boolean),
+	resolve: {
+		alias: {
+			'@': join(__dirname, 'src'),
+		},
+	},
 	base: mode === 'production' ? './' : '/',
 	server: {
 		port: parseInt(process.env.VITE_PORT || '5200', 10),

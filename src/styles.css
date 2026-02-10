@@ -8,3 +8,11 @@
 	width: 100%;
 	height: 100%;
 }
+
+/* Lo-fi skin: light background for wireframe-style prototypes.
+   Uses !important to override Grafana GlobalStyles which sets dark backgrounds. */
+html.lofi,
+html.lofi body {
+	background: #f7f7f8 !important;
+	color: #27272a !important;
+}
