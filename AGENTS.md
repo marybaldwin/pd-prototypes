@@ -19,8 +19,8 @@ If you cannot follow a rule, you MUST explain why and get user approval.
 - MUST: Follow ALL instructions in @prompts/PRINCIPLES.md - these are not optional
 - MUST: Check @prompts/PROTOTYPING.md and @prompts/CODE.md - these are important
 - MUST: Warn the user immediately if they ask for something that contradicts PRINCIPLES.md or CODE.md
-- MUST: For UI code on the **default skin**, confirm you're using `useStyles2()` and theme tokens before implementing
-- MUST: For UI code on the **lofi skin**, import from `@/lofi` and use inline styles with lo-fi tokens — do NOT use `useStyles2()`, `useTheme2()`, or Grafana theme tokens
+- MUST: For UI code on the **default skin**, confirm you're using `useStyles2()` and theme tokens before implementing. Icons must come from `@grafana/ui` (`Icon`, `IconButton`) — do NOT use `lucide-react`
+- MUST: For UI code on the **lofi skin**, import from `@/lofi` and use inline styles with lo-fi tokens. Icons must come from `lucide-react` — do NOT use `@grafana/ui` `Icon` or theme tokens
 - MUST: Run `npm run format:fix` before committing to apply Biome formatting. The pre-push hook will catch unformatted code, but formatting should be included in the commit itself, not left as a separate diff.
 
 ## Enforcement
@@ -193,11 +193,12 @@ Prototypes declare a `skin` in `prototype.json` that determines which components
 
 | Skin | Components | Rules | When to use |
 |------|-----------|-------|-------------|
-| (omitted) / `"default"` | `@grafana/ui` + `useStyles2()` | Full PRINCIPLES.md enforcement | Production-representative prototypes |
-| `"lofi"` | `@/lofi` (wireframe kit) | No theme enforcement, inline styles OK | Concepts, layout exploration, early conversations |
+| (omitted) / `"default"` | `@grafana/ui` + `useStyles2()`, icons via `@grafana/ui` `Icon` | Full PRINCIPLES.md enforcement | Production-representative prototypes |
+| `"lofi"` | `@/lofi` (wireframe kit), icons via `lucide-react` | No theme enforcement, inline styles OK | Concepts, layout exploration, early conversations |
 
 When `prototype.json` has `"skin": "lofi"`:
 - Import components from `@/lofi`: `Box`, `Text`, `Card`, `Button`, `Input`, `List`, `Table`, `Placeholder`, `Badge`, `Divider`
+- Use `lucide-react` for icons: `import { Settings, ChevronRight } from 'lucide-react'` — do NOT use `@grafana/ui` `Icon`
 - Do NOT use `useStyles2()`, `useTheme2()`, or Grafana theme tokens
 - Inline styles with the lo-fi token palette are the expected pattern
 - **Motion is a default** — automatically include `motion/react` animations where they naturally fit. You do not need to be asked. Lo-fi reduces visual fidelity, not interaction fidelity.

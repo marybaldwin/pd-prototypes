@@ -18,6 +18,8 @@ Prototypes have a `skin` that determines which component kit and styling rules a
 
 Uses `@grafana/ui` components with `useStyles2()` and Grafana theme tokens. All rules in PRINCIPLES.md apply. This is for production-representative prototypes.
 
+- Icons: use `Icon` / `IconButton` from `@grafana/ui` — do NOT use `lucide-react`
+
 ### Lo-fi skin (`"skin": "lofi"`)
 
 Uses the `@/lofi` wireframe component kit — dashed borders, light background, fixed palette. For communicating concepts, layout ideas, and interaction patterns without visual polish.
@@ -39,6 +41,14 @@ npm run prototype create my-concept -- --lofi
 - `Badge` — status pill (default/accent)
 - `Divider` — dashed horizontal rule
 
+**Icons:** Use `lucide-react` for icons — clean line-art that matches the wireframe aesthetic. Do NOT use `@grafana/ui` `Icon` in lo-fi prototypes.
+```tsx
+import { Search, Settings, ChevronRight, AlertCircle } from 'lucide-react';
+
+<Search size={16} />
+<Settings size={20} strokeWidth={1.5} />
+```
+
 **Motion is a default in lo-fi prototypes.** Agents should automatically add judicious motion where it naturally fits — you do not need to ask for it. Lo-fi reduces visual fidelity, not interaction fidelity.
 
 Automatically animate:
@@ -51,10 +61,11 @@ Do NOT animate: static content, labels, dividers, or anything that doesn't repre
 
 ```tsx
 import { Box, Card, Text } from '@/lofi';
+import { Search, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 ```
 
-**What NOT to use in lo-fi:** `useStyles2()`, `useTheme2()`, `@grafana/ui` components, `@emotion/css`, hardcoded Grafana theme colors. If you need these, use the default skin.
+**What NOT to use in lo-fi:** `useStyles2()`, `useTheme2()`, `@grafana/ui` components (including `Icon`), `@emotion/css`, hardcoded Grafana theme colors. If you need these, use the default skin.
 
 ## Metadata
 
