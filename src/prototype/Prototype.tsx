@@ -21,7 +21,8 @@ interface StartingPoint {
 /* ── Cards ────────────────────────────────────────────────── */
 
 /** Stub prompt for Next fidelity — mode not yet available (Next hidden from UI). */
-const NEXT_STUB_PROMPT = 'In this pd-prototypes project, coming soon — Next mode is not available yet.';
+const NEXT_STUB_PROMPT =
+	'In this pd-prototypes project, coming soon — Next mode is not available yet.';
 
 const cards: StartingPoint[] = [
 	{

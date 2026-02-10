@@ -14,7 +14,8 @@ function buildDeeplink(prompt: string): string {
 }
 
 /** Stub for Next fidelity — matches Prototype.tsx NEXT_STUB_PROMPT (Next not in UI yet). */
-const NEXT_STUB_PROMPT = 'In this pd-prototypes project, coming soon — Next mode is not available yet.';
+const NEXT_STUB_PROMPT =
+	'In this pd-prototypes project, coming soon — Next mode is not available yet.';
 
 const cards = [
 	{
