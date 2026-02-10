@@ -5,6 +5,7 @@ interface PrototypeMetadata {
 	author?: string;
 	description?: string;
 	tags?: string[];
+	skin?: string;
 	buildTime?: string;
 	branch?: string;
 	forkedFrom?: {
@@ -71,8 +72,9 @@ export function PrototypeInfo() {
 					type="button"
 					onClick={() => setExpanded(true)}
 					style={{
-						background: 'rgba(24, 27, 31, 0.9)',
-						color: '#ccccdc',
+						background:
+							metadata.skin === 'lofi' ? 'rgba(39, 39, 42, 0.9)' : 'rgba(24, 27, 31, 0.9)',
+						color: metadata.skin === 'lofi' ? '#f7f7f8' : '#ccccdc',
 						border: '1px solid rgba(204, 204, 220, 0.14)',
 						borderRadius: 8,
 						padding: '6px 12px',
@@ -85,6 +87,19 @@ export function PrototypeInfo() {
 				>
 					<span style={{ fontSize: 11, opacity: 0.65 }}>ⓘ</span>
 					<span>{metadata.name}</span>
+					{metadata.skin && metadata.skin !== 'default' && (
+						<span
+							style={{
+								fontSize: 10,
+								opacity: 0.65,
+								padding: '1px 5px',
+								border: '1px solid rgba(204, 204, 220, 0.25)',
+								borderRadius: 3,
+							}}
+						>
+							{metadata.skin}
+						</span>
+					)}
 				</button>
 			)}
 
@@ -112,7 +127,31 @@ export function PrototypeInfo() {
 						}}
 					>
 						<div>
-							<div style={{ fontWeight: 600, fontSize: 14 }}>{metadata.name}</div>
+							<div
+								style={{
+									fontWeight: 600,
+									fontSize: 14,
+									display: 'flex',
+									alignItems: 'center',
+									gap: 6,
+								}}
+							>
+								{metadata.name}
+								{metadata.skin && metadata.skin !== 'default' && (
+									<span
+										style={{
+											fontSize: 10,
+											fontWeight: 400,
+											opacity: 0.65,
+											padding: '1px 5px',
+											border: '1px solid rgba(204, 204, 220, 0.25)',
+											borderRadius: 3,
+										}}
+									>
+										{metadata.skin}
+									</span>
+								)}
+							</div>
 							{metadata.author && (
 								<div style={{ opacity: 0.65, marginTop: 2 }}>by {metadata.author}</div>
 							)}

@@ -10,12 +10,70 @@ Before writing ANY code, if you are on a prototype branch, DO NOT ever add code 
 - ✅ ALLOWED: src/prototype/ public/custom-icons/ package.json package-lock.json prototype.json
 - ❌ FORBIDDEN: everything else
 
+## Skins
+
+Prototypes have a `skin` that determines which component kit and styling rules apply. Set it in `prototype.json` or via the `--lofi` flag on create.
+
+### Default skin (omitted or `"skin": "default"`)
+
+Uses `@grafana/ui` components with `useStyles2()` and Grafana theme tokens. All rules in PRINCIPLES.md apply. This is for production-representative prototypes.
+
+- Icons: use `Icon` / `IconButton` from `@grafana/ui` — do NOT use `lucide-react`
+
+### Lo-fi skin (`"skin": "lofi"`)
+
+Uses the `@/lofi` wireframe component kit — dashed borders, light background, fixed palette. For communicating concepts, layout ideas, and interaction patterns without visual polish.
+
+**Create a lo-fi prototype:**
+```bash
+npm run prototype create my-concept -- --lofi
+```
+
+**Available components** (import from `@/lofi`):
+- `Box` — flex layout container with optional dashed border
+- `Text` — heading/body/caption with sm/md/lg sizes
+- `Button` — dashed outline default, accent fill primary
+- `Input` — labeled text field
+- `Card` — dashed-border surface with optional title
+- `Placeholder` — hatched dashed box with label ("Chart goes here")
+- `List` — general-purpose list panel with selection, secondary text, trailing content
+- `Table` — simple table from column/row arrays
+- `Badge` — status pill (default/accent)
+- `Divider` — dashed horizontal rule
+
+**Icons:** Use `lucide-react` for icons — clean line-art that matches the wireframe aesthetic. Do NOT use `@grafana/ui` `Icon` in lo-fi prototypes.
+```tsx
+import { Search, Settings, ChevronRight, AlertCircle } from 'lucide-react';
+
+<Search size={16} />
+<Settings size={20} strokeWidth={1.5} />
+```
+
+**Motion is a default in lo-fi prototypes.** Agents should automatically add judicious motion where it naturally fits — you do not need to ask for it. Lo-fi reduces visual fidelity, not interaction fidelity.
+
+Automatically animate:
+- Sidebar/panel show/hide → slide + fade (`AnimatePresence` + `motion.div`)
+- View/page transitions → crossfade with subtle vertical shift (`AnimatePresence mode="wait"`)
+- Lists or card groups appearing → staggered entry (delay per item)
+- Primary action buttons → `whileHover` / `whileTap` scale feedback
+
+Do NOT animate: static content, labels, dividers, or anything that doesn't represent an interaction or state change.
+
+```tsx
+import { Box, Card, Text } from '@/lofi';
+import { Search, ChevronRight } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+```
+
+**What NOT to use in lo-fi:** `useStyles2()`, `useTheme2()`, `@grafana/ui` components (including `Icon`), `@emotion/css`, hardcoded Grafana theme colors. If you need these, use the default skin.
+
 ## Metadata
 
-Edit `prototype.json` to update your prototype's name, description, and tags:
+Edit `prototype.json` to update your prototype's name, description, tags, and skin:
 ```json
 {
   "name": "my-dashboard",
+  "skin": "lofi",
   "description": "Exploring collapsible sidebar navigation",
   "tags": ["dashboard", "navigation"]
 }
@@ -30,9 +88,10 @@ Try to keep React components modular, and pull state management and generated st
 ## CLI Workflow
 
 ```bash
-npm run prototype create <name>  # Create new prototype
-npm run dev                      # Develop locally
-npm run prototype status         # Check status
-npm run prototype publish        # Deploy to GitHub Pages
-npm run prototype open           # Open deployed preview
+npm run prototype create <name>              # Create new prototype (default skin)
+npm run prototype create <name> -- --lofi    # Create lo-fi wireframe prototype
+npm run dev                                  # Develop locally
+npm run prototype status                     # Check status
+npm run prototype publish                    # Deploy to GitHub Pages
+npm run prototype open                       # Open deployed preview
 ```

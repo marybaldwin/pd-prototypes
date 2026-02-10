@@ -74,6 +74,7 @@ export function cmdList(flags: Record<string, string | boolean>): void {
 		status: string;
 		updated: string;
 		fork: string;
+		skin: string;
 		current: string;
 	}> = [];
 
@@ -101,11 +102,25 @@ export function cmdList(flags: Record<string, string | boolean>): void {
 			// Not a fork
 		}
 
+		// Check skin from prototype.json
+		let skin = '';
+		try {
+			const refName = remoteBranches.has(branch) ? `origin/${branch}` : branch;
+			const configJson = run(`git show ${refName}:prototype.json`);
+			const config = JSON.parse(configJson);
+			if (config.skin && config.skin !== 'default') {
+				skin = config.skin;
+			}
+		} catch {
+			// No prototype.json or no skin
+		}
+
 		rows.push({
 			display: showAll || filterUser ? `${parsed.username}/${parsed.name}` : parsed.name,
 			status: remoteBranches.has(branch) ? '🌐 published' : '💻 local',
 			updated,
 			fork: isFork ? '🔀' : '',
+			skin,
 			current: branch === currentBranch ? '← current' : '',
 		});
 	}
@@ -125,7 +140,9 @@ export function cmdList(flags: Record<string, string | boolean>): void {
 
 	// Rows
 	for (const row of rows) {
-		const suffix = [row.fork, row.current].filter(Boolean).join(' ');
+		const suffix = [row.fork, row.skin ? pc.cyan(`[${row.skin}]`) : '', row.current]
+			.filter(Boolean)
+			.join(' ');
 		const name = pc.bold(row.display);
 		const padded = row.display.padEnd(nameWidth);
 		const line = `  ${name}${' '.repeat(padded.length - row.display.length)}  ${row.status.padEnd(statusWidth)}  ${pc.dim(row.updated.padEnd(updatedWidth))}`;
