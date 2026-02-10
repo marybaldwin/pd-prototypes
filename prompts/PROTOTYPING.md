@@ -10,6 +10,10 @@ Before writing ANY code, if you are on a prototype branch, DO NOT ever add code 
 - ✅ ALLOWED: src/prototype/ public/custom-icons/ package.json package-lock.json prototype.json
 - ❌ FORBIDDEN: everything else
 
+## No decorative chrome
+
+Every visible element should be functional or be the concept under test. Don't add non-interactive navigation, sidebars, or headers just to fill out the layout. If a sidebar isn't the thing being prototyped, leave it out.
+
 ## Skins
 
 Prototypes have a `skin` that determines which component kit and styling rules apply. Set it in `prototype.json` or via the `--lofi` flag on create.
