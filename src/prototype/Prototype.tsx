@@ -28,9 +28,9 @@ const fullFidelityCards: StartingPoint[] = [
 	},
 	{
 		title: 'Branching wizard',
-		description: 'Try onboarding flows, data source setup, or guided troubleshooting',
+		description: 'Onboarding flows, setup wizards, or guided troubleshooting',
 		prompt:
-			'In this pd-prototypes project, build a multi-step wizard with branching logic and a progress indicator, like a Grafana setup flow',
+			'In this pd-prototypes project, build a multi-step wizard for connecting a data source. Include 3–4 steps with a progress indicator, a branching choice on step 2 (e.g. Prometheus vs Loki with different config fields), and realistic form labels. Show back/next navigation and a summary/confirm step at the end.',
 		icon: <GitBranch size={20} strokeWidth={1.5} />,
 	},
 	{
@@ -80,7 +80,7 @@ function buildDeeplink(prompt: string): string {
 
 const gridStyle: CSSProperties = {
 	display: 'grid',
-	gridTemplateColumns: 'repeat(2, 1fr)',
+	gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
 	gap: lofi.space.sm,
 	width: '100%',
 	maxWidth: 720,

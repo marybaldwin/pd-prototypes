@@ -27,7 +27,7 @@ const fullFidelityPrompts = [
 	{
 		title: 'Branching wizard',
 		prompt:
-			'In this pd-prototypes project, build a multi-step wizard with branching logic and a progress indicator, like a Grafana setup flow',
+			'In this pd-prototypes project, build a multi-step wizard for connecting a data source. Include 3–4 steps with a progress indicator, a branching choice on step 2 (e.g. Prometheus vs Loki with different config fields), and realistic form labels. Show back/next navigation and a summary/confirm step at the end.',
 	},
 	{
 		title: 'Searchable card grid',
