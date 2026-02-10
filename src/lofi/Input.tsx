@@ -41,10 +41,17 @@ export function Input({ label, placeholder, value, onChange, type = 'text', styl
 		outline: 'none',
 	};
 
+	const id = label ? `lofi-input-${label.toLowerCase().replace(/\s+/g, '-')}` : undefined;
+
 	return (
 		<div style={wrapperStyle}>
-			{label && <label style={labelStyle}>{label}</label>}
+			{label && (
+				<label htmlFor={id} style={labelStyle}>
+					{label}
+				</label>
+			)}
 			<input
+				id={id}
 				type={type}
 				placeholder={placeholder}
 				value={value}

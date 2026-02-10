@@ -10,7 +10,7 @@
 }
 
 /* Lo-fi skin: light background for wireframe-style prototypes.
-   Uses !important to override Grafana GlobalStyles which sets dark backgrounds. */
+   !important is intentional — overrides Grafana GlobalStyles injected at runtime. */
 html.lofi,
 html.lofi body {
 	background: #f7f7f8 !important;

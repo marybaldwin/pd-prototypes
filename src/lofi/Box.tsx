@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { type SpaceKey, lofi, resolveSpace } from './tokens';
+import { lofi, resolveSpace, type SpaceKey } from './tokens';
 
 interface BoxProps {
 	children?: ReactNode;

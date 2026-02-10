@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { type SpaceKey, lofi, resolveSpace } from './tokens';
 import { Text } from './Text';
+import { lofi, resolveSpace, type SpaceKey } from './tokens';
 
 interface CardProps {
 	children?: ReactNode;
