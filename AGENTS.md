@@ -19,7 +19,8 @@ If you cannot follow a rule, you MUST explain why and get user approval.
 - MUST: Follow ALL instructions in @prompts/PRINCIPLES.md - these are not optional
 - MUST: Check @prompts/PROTOTYPING.md and @prompts/CODE.md - these are important
 - MUST: Warn the user immediately if they ask for something that contradicts PRINCIPLES.md or CODE.md
-- MUST: For ANY UI code, confirm you're using `useStyles2()` and theme tokens before implementing
+- MUST: For UI code on the **default skin**, confirm you're using `useStyles2()` and theme tokens before implementing
+- MUST: For UI code on the **lofi skin**, import from `@/lofi` and use inline styles with lo-fi tokens — do NOT use `useStyles2()`, `useTheme2()`, or Grafana theme tokens
 - MUST: Run `npm run format:fix` before committing to apply Biome formatting. The pre-push hook will catch unformatted code, but formatting should be included in the commit itself, not left as a separate diff.
 
 ## Enforcement
@@ -55,6 +56,7 @@ Before running any CLI command, orient yourself:
 | Command | Description |
 |---------|-------------|
 | `npm run prototype create <name>` | Create a new prototype branch from main |
+| `npm run prototype create <name> -- --lofi` | Create a lo-fi wireframe prototype |
 | `npm run prototype list` | List your prototypes |
 | `npm run prototype list -- --all` | List all users' prototypes |
 | `npm run prototype list -- --user <query>` | Find by username, author name, or email (fuzzy) |
@@ -82,6 +84,7 @@ Use this to pick the right command based on what the user asks:
 | User intent | Action |
 |---|---|
 | "Build a new prototype" / "Create a ..." | `npm run prototype create <name>` → `npm run dev` |
+| "Quick concept" / "Wireframe" / "Lo-fi sketch" | `npm run prototype create <name> -- --lofi` → `npm run dev` |
 | "Show me my prototypes" | `npm run prototype list` |
 | "What prototypes exist?" | `npm run prototype list -- --all` |
 | "Switch to my dashboard prototype" | `npm run prototype switch dashboard` |
@@ -184,11 +187,26 @@ If `prototype.json` already has tags/description, don't overwrite them unless th
 - **Always confirm** before `publish` or `delete`. These have external side effects (PRs, deployments, branch deletion). For `delete`, confirm with the user in chat, then use `--force` to skip the interactive prompt (which can't be answered in a non-interactive shell).
 - **Don't run raw git branch/checkout** for prototype operations. The CLI handles stashing, naming conventions, and metadata.
 
+### Skins
+
+Prototypes declare a `skin` in `prototype.json` that determines which components and rules to use:
+
+| Skin | Components | Rules | When to use |
+|------|-----------|-------|-------------|
+| (omitted) / `"default"` | `@grafana/ui` + `useStyles2()` | Full PRINCIPLES.md enforcement | Production-representative prototypes |
+| `"lofi"` | `@/lofi` (wireframe kit) | No theme enforcement, inline styles OK | Concepts, layout exploration, early conversations |
+
+When `prototype.json` has `"skin": "lofi"`:
+- Import components from `@/lofi`: `Box`, `Text`, `Card`, `Button`, `Input`, `List`, `Table`, `Placeholder`, `Badge`, `Divider`
+- Do NOT use `useStyles2()`, `useTheme2()`, or Grafana theme tokens
+- Inline styles with the lo-fi token palette are the expected pattern
+- **Motion is encouraged** — use `motion/react` for transitions, hover feedback, and state changes. Lo-fi is about visual fidelity, not interaction fidelity.
+
 ### Metadata
 
 Prototypes have two metadata files:
-- `prototype.json` — User-editable (name, description, tags). Safe to edit on prototype branches. Created by `npm run prototype create`.
-- `public/metadata.json` — Generated at build/deploy time (includes author, timestamps, fork lineage). Do not edit directly.
+- `prototype.json` — User-editable (name, description, tags, skin). Safe to edit on prototype branches. Created by `npm run prototype create`.
+- `public/metadata.json` — Generated at build/deploy time (includes author, timestamps, fork lineage, skin). Do not edit directly.
 
 ### Agentation (Dev-only)
 

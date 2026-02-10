@@ -1,4 +1,6 @@
-Concise rules for building Grafana interfaces Use MUST/SHOULD/NEVER to guide decisions
+Concise rules for building Grafana interfaces. Use MUST/SHOULD/NEVER to guide decisions.
+
+> **Lo-fi skin:** Prototypes with `"skin": "lofi"` in `prototype.json` are exempt from Theme & Design Token rules below. They use the `@/lofi` wireframe component kit with inline styles instead. See AGENTS.md for lo-fi guidance.
 
 ## Foundations
 
