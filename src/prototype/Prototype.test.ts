@@ -40,7 +40,7 @@ const lofiPrompts = [
 	{
 		title: 'Wireframe dashboard',
 		prompt:
-			'In this pd-prototypes project, create a lo-fi wireframe prototype of a dashboard with placeholder panels, a sidebar, and a header -- use wireframe components, keep it sketchy',
+			'In this pd-prototypes project, create a lo-fi wireframe prototype of a dashboard with a sidebar, stat panels, a chart placeholder, and a data table. Use wireframe components with realistic static labels.',
 	},
 	{
 		title: 'Wireframe data table',

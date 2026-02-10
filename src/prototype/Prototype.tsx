@@ -46,9 +46,9 @@ const fullFidelityCards: StartingPoint[] = [
 const lofiCards: StartingPoint[] = [
 	{
 		title: 'Wireframe dashboard',
-		description: 'Rough out panel arrangements and information hierarchy',
+		description: 'Sketch panel layouts and information hierarchy',
 		prompt:
-			'In this pd-prototypes project, create a lo-fi wireframe prototype of a dashboard with placeholder panels, a sidebar, and a header -- use wireframe components, keep it sketchy',
+			'In this pd-prototypes project, create a lo-fi wireframe prototype of a dashboard with a sidebar, stat panels, a chart placeholder, and a data table. Use wireframe components with realistic static labels.',
 		icon: <LayoutDashboard size={20} strokeWidth={1.5} />,
 	},
 	{
