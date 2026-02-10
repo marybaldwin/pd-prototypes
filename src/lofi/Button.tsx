@@ -1,5 +1,5 @@
-import type { CSSProperties, ReactNode } from 'react';
 import { motion } from 'motion/react';
+import type { CSSProperties, ReactNode } from 'react';
 import { lofi } from './tokens';
 
 interface ButtonProps {
