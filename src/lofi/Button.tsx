@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { motion } from 'motion/react';
 import { lofi } from './tokens';
 
 interface ButtonProps {
@@ -35,8 +36,16 @@ export function Button({
 	};
 
 	return (
-		<button type="button" style={s} onClick={onClick} disabled={disabled}>
+		<motion.button
+			type="button"
+			style={s}
+			onClick={onClick}
+			disabled={disabled}
+			whileHover={disabled ? undefined : { scale: 1.02 }}
+			whileTap={disabled ? undefined : { scale: 0.98 }}
+			transition={{ duration: 0.1 }}
+		>
 			{children}
-		</button>
+		</motion.button>
 	);
 }
