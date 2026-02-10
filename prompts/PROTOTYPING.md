@@ -39,7 +39,15 @@ npm run prototype create my-concept -- --lofi
 - `Badge` — status pill (default/accent)
 - `Divider` — dashed horizontal rule
 
-**Motion:** Use `motion/react` freely in lo-fi prototypes for transitions, hover feedback, and state changes. Lo-fi reduces visual fidelity, not interaction fidelity — showing how something moves is often the whole point.
+**Motion is a default in lo-fi prototypes.** Agents should automatically add judicious motion where it naturally fits — you do not need to ask for it. Lo-fi reduces visual fidelity, not interaction fidelity.
+
+Automatically animate:
+- Sidebar/panel show/hide → slide + fade (`AnimatePresence` + `motion.div`)
+- View/page transitions → crossfade with subtle vertical shift (`AnimatePresence mode="wait"`)
+- Lists or card groups appearing → staggered entry (delay per item)
+- Primary action buttons → `whileHover` / `whileTap` scale feedback
+
+Do NOT animate: static content, labels, dividers, or anything that doesn't represent an interaction or state change.
 
 ```tsx
 import { Box, Card, Text } from '@/lofi';

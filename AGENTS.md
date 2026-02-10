@@ -200,7 +200,12 @@ When `prototype.json` has `"skin": "lofi"`:
 - Import components from `@/lofi`: `Box`, `Text`, `Card`, `Button`, `Input`, `List`, `Table`, `Placeholder`, `Badge`, `Divider`
 - Do NOT use `useStyles2()`, `useTheme2()`, or Grafana theme tokens
 - Inline styles with the lo-fi token palette are the expected pattern
-- **Motion is encouraged** — use `motion/react` for transitions, hover feedback, and state changes. Lo-fi is about visual fidelity, not interaction fidelity.
+- **Motion is a default** — automatically include `motion/react` animations where they naturally fit. You do not need to be asked. Lo-fi reduces visual fidelity, not interaction fidelity.
+  - Sidebar/panel show/hide: slide + fade (`AnimatePresence` + `motion.div`)
+  - View/page transitions: crossfade with subtle vertical shift (`AnimatePresence mode="wait"`)
+  - Lists or card groups appearing: staggered entry (delay per item)
+  - Primary action buttons: `whileHover` / `whileTap` scale feedback
+  - Do NOT animate everything — static content, labels, and dividers stay static. Motion should communicate interaction, not decorate.
 
 ### Metadata
 
