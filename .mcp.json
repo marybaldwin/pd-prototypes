@@ -11,11 +11,6 @@
 				"-c",
 				"GITHUB_PERSONAL_ACCESS_TOKEN=$(gh auth token) npx @shelldandy/grafana-ui-mcp-server"
 			]
-		},
-		"agentation": {
-			"type": "stdio",
-			"command": "npx",
-			"args": ["agentation-mcp", "server", "--mcp-only"]
 		}
 	}
 }
