@@ -1,4 +1,11 @@
-import { FlaskConical, GitBranch, LayoutDashboard, LayoutGrid, Pencil, Table2 } from 'lucide-react';
+import {
+	FlaskConical,
+	GitBranch,
+	LayoutDashboard,
+	LayoutGrid,
+	Pencil,
+	Table2,
+} from 'lucide-react';
 import { motion } from 'motion/react';
 import { type CSSProperties, type ReactNode, useCallback, useRef, useState } from 'react';
 import { Box, Card, lofi, Text } from '@/lofi';
@@ -89,12 +96,9 @@ const toggleContainerStyle: CSSProperties = {
 	border: `1px dashed ${lofi.color.border}`,
 	borderRadius: lofi.space.sm,
 	padding: 2,
-	overflow: 'hidden',
 };
 
 const tooltipBaseStyle: CSSProperties = {
-	position: 'absolute',
-	top: `calc(100% + ${lofi.space.sm}px)`,
 	padding: `${lofi.space.xs}px ${lofi.space.sm + 2}px`,
 	fontSize: lofi.font.sm,
 	fontFamily: lofi.font.family,
@@ -105,7 +109,6 @@ const tooltipBaseStyle: CSSProperties = {
 	maxWidth: 230,
 	textAlign: 'center' as const,
 	pointerEvents: 'none',
-	zIndex: 10,
 };
 
 function FidelityToggle({ value, onChange }: { value: Fidelity; onChange: (v: Fidelity) => void }) {
@@ -161,6 +164,7 @@ function FidelityToggle({ value, onChange }: { value: Fidelity; onChange: (v: Fi
 	return (
 		<div
 			ref={wrapperRef}
+			className="welcome-toggle"
 			style={{
 				position: 'relative',
 				display: 'inline-flex',
@@ -181,15 +185,14 @@ function FidelityToggle({ value, onChange }: { value: Fidelity; onChange: (v: Fi
 						padding: `${lofi.space.xs}px ${lofi.space.md}px`,
 						fontSize: lofi.font.sm,
 						fontFamily: lofi.font.family,
-						fontWeight: active ? lofi.font.weight.bold : lofi.font.weight.normal,
+						fontWeight: lofi.font.weight.medium,
 						color: active ? lofi.color.accentText : lofi.color.textMuted,
 						background: active ? lofi.color.accent : 'transparent',
-						borderRadius: active ? lofi.space.xs : 0,
+						borderRadius: lofi.space.xs,
 						borderLeft: showSep ? `1px dashed ${lofi.color.border}` : '1px solid transparent',
 						borderTop: 'none',
 						borderBottom: 'none',
 						borderRight: 'none',
-						outline: 'none',
 						cursor: 'pointer',
 						transition: 'background 0.15s, color 0.15s, border-color 0.15s',
 					};
@@ -209,27 +212,37 @@ function FidelityToggle({ value, onChange }: { value: Fidelity; onChange: (v: Fi
 				})}
 			</div>
 			{hoveredOpt && (
-				<>
+				<motion.div
+					initial={false}
+					animate={{ left: arrowLeft }}
+					transition={{ type: 'spring', stiffness: 500, damping: 35 }}
+					style={{
+						position: 'absolute',
+						top: '100%',
+						transform: 'translateX(-50%)',
+						display: 'flex',
+						flexDirection: 'column',
+						alignItems: 'center',
+						pointerEvents: 'none',
+						zIndex: 11,
+					}}
+				>
+					{/* Arrow */}
 					<div
 						style={{
-							position: 'absolute',
-							top: '100%',
-							left: arrowLeft,
-							transform: 'translateX(-50%)',
 							marginTop: 3,
 							width: 0,
 							height: 0,
 							borderLeft: '5px solid transparent',
 							borderRight: '5px solid transparent',
 							borderBottom: `5px solid ${lofi.color.text}`,
-							pointerEvents: 'none',
-							zIndex: 11,
 						}}
 					/>
-					<div style={{ ...tooltipBaseStyle, left: '50%', transform: 'translateX(-50%)' }}>
+					{/* Tooltip bubble */}
+					<div style={tooltipBaseStyle}>
 						{hoveredOpt.tooltip}
 					</div>
-				</>
+				</motion.div>
 			)}
 		</div>
 	);
@@ -252,7 +265,7 @@ function CardGrid({ fidelity }: { fidelity: Fidelity }) {
 	const [hovered, setHovered] = useState<string | null>(null);
 
 	return (
-		<div style={gridStyle}>
+		<div className="welcome-cards" style={gridStyle}>
 			{cards.map((card, i) => (
 				<motion.a
 					key={card.title}
@@ -274,12 +287,26 @@ function CardGrid({ fidelity }: { fidelity: Fidelity }) {
 					<Card
 						padding="md"
 						style={{
+							position: 'relative',
 							height: '100%',
 							cursor: 'pointer',
 							border: hovered === card.title ? hoverBorder : defaultBorder,
 							transition: 'border 0.12s',
 						}}
 					>
+						<img
+							src="/custom-icons/cursor.svg"
+							alt=""
+							width={14}
+							height={14}
+							style={{
+								position: 'absolute',
+								top: lofi.space.sm,
+								right: lofi.space.sm,
+								opacity: hovered === card.title ? 0.7 : 0.45,
+								transition: 'opacity 0.15s',
+							}}
+						/>
 						<Box direction="row" gap="sm" align="center">
 							<span style={{ color: lofi.color.accent, display: 'flex' }}>{card.icon}</span>
 							<Text bold>{card.title}</Text>
@@ -316,6 +343,18 @@ export function Prototype() {
 				paddingBottom: '20vh',
 			}}
 		>
+			{/* Reset focus rings to match lo-fi aesthetic */}
+			<style>{`
+				.welcome-toggle button:focus-visible {
+					outline: none;
+					box-shadow: 0 0 0 1px ${lofi.color.bg}, 0 0 0 2.5px ${lofi.color.accent}70;
+					border-radius: ${lofi.space.xs}px !important;
+				}
+				.welcome-cards a:focus-visible {
+					outline: none;
+					box-shadow: 0 0 0 2px ${lofi.color.accent}60;
+				}
+			`}</style>
 			{/* Header */}
 			<motion.div
 				initial={{ opacity: 0, y: -8 }}
