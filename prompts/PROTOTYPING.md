@@ -43,6 +43,7 @@ npm run prototype create my-concept -- --lofi
 - `Button` — dashed outline default, accent fill primary
 - `Input` — labeled text field
 - `Card` — dashed-border surface with optional title
+- `Checkbox` — dashed-border checkbox with optional label, accent fill when checked
 - `Placeholder` — hatched dashed box with label ("Chart goes here")
 - `List` — general-purpose list panel with selection, secondary text, trailing content
 - `Table` — simple table from column/row arrays

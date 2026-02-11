@@ -26,8 +26,8 @@ const cards = [
 	},
 	{
 		title: 'Editable data table',
-		full: 'In this pd-prototypes project, build a data table with inline editing, bulk actions, and a slide-out detail panel for a Grafana admin experience',
-		lofi: 'In this pd-prototypes project, create a lo-fi wireframe prototype of a data table with sortable columns, row actions, and an expandable detail row. Use wireframe components with realistic labels.',
+		full: 'In this pd-prototypes project, build a data table where cells are editable inline on click — not via modals. Include checkbox bulk selection with a floating action bar, an inline "add row" affordance at the bottom, and click-to-edit cells with save/discard controls. Use realistic config data like alert routing rules.',
+		lofi: 'In this pd-prototypes project, create a lo-fi wireframe prototype of a data table with click-to-edit cells, checkbox bulk selection with a floating action bar, and an inline add-row button at the bottom. Focus on editing interactions, not read-only display. Use realistic config data like notification policies.',
 		next: NEXT_STUB_PROMPT,
 	},
 	{
