@@ -49,6 +49,8 @@ npm run prototype create my-concept -- --lofi
 - `Table` — simple table from column/row arrays
 - `Badge` — status pill (default/accent)
 - `Divider` — dashed horizontal rule
+- `Tabs` — monospace concept nav bar for container prototypes (see below)
+- `Toolbar` — floating bar for metadata, controls, or labels with `Toolbar.Label` and `Toolbar.Separator`
 
 **Icons:** Use `lucide-react` for icons — clean line-art that matches the wireframe aesthetic. Do NOT use `@grafana/ui` `Icon` in lo-fi prototypes.
 ```tsx
@@ -75,6 +77,40 @@ import { motion, AnimatePresence } from 'motion/react';
 ```
 
 **What NOT to use in lo-fi:** `useStyles2()`, `useTheme2()`, `@grafana/ui` components (including `Icon`), `@emotion/css`, hardcoded Grafana theme colors. If you need these, use the default skin.
+
+### Container prototypes (concept nav)
+
+When exploring multiple related ideas, use a **container prototype** with the `Tabs` component instead of creating separate prototypes for each variation.
+
+```tsx
+import { Tabs, List, Box } from '@/lofi';
+import type { Tab } from '@/lofi';
+
+const concepts: Tab[] = [
+  { id: 'collapsible', label: 'Collapsible' },
+  { id: 'icon-only', label: 'Icon only' },
+  { id: 'overlay', label: 'Overlay' },
+];
+
+<Tabs items={concepts} active={active} onSelect={setActive} />
+```
+
+Each concept tab can include a sidebar `List` for sub-navigation within the concept. Content transitions use `AnimatePresence mode="wait"` with a subtle crossfade.
+
+**When to use container prototypes:**
+- Comparing 2-4 approaches to the same problem
+- Agentic ideation — autonomously generating multiple concepts around a theme
+- Presenting options for review — single URL, no context-switching
+- Concepts share the same domain but differ in layout or interaction
+
+**When to use separate prototypes instead:**
+- Concepts are unrelated or need different data/setup
+- A single concept is complex enough to stand alone
+- You need to share individual concepts with different audiences
+
+**Naming:** use `<theme>-concepts` (e.g., `sidebar-concepts`, `alert-grouping-concepts`).
+
+**Tab labels** must describe the variation, not use generic lettering. "Collapsible" is better than "Concept A".
 
 ## Metadata
 
