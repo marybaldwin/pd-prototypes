@@ -1,7 +1,11 @@
+import { existsSync, unlinkSync } from 'node:fs';
 import { confirm, isCancel } from '@clack/prompts';
 import { ensureAuth, getUsername } from '../utils/auth.js';
 import { getCurrentBranch, parsePrototypeBranch, run, runPassthrough } from '../utils/git.js';
 import { fail, heading, info, success } from '../utils/ui.js';
+
+/** Files created by `prototype create` that should be cleaned up on delete. */
+const PROTOTYPE_FILES = ['prototype.json', '.fork-lineage.json'];
 
 export async function cmdDelete(
 	positional: string[],
@@ -42,8 +46,8 @@ export async function cmdDelete(
 		}
 	}
 
-	const currentBranch = getCurrentBranch();
-	if (currentBranch === target) {
+	const wasOnDeletedBranch = getCurrentBranch() === target;
+	if (wasOnDeletedBranch) {
 		info('Switching to main first...');
 		runPassthrough('git checkout main');
 	}
@@ -72,6 +76,20 @@ export async function cmdDelete(
 		info('Deleted local branch');
 	} catch {
 		info('No local branch to delete');
+	}
+
+	// Clean up leftover prototype files if we were on the deleted branch
+	if (wasOnDeletedBranch) {
+		for (const file of PROTOTYPE_FILES) {
+			if (existsSync(file)) {
+				try {
+					unlinkSync(file);
+					info(`Removed ${file}`);
+				} catch {
+					// Best-effort cleanup
+				}
+			}
+		}
 	}
 
 	success(`Deleted prototype: ${target}`);
