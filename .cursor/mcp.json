@@ -9,13 +9,6 @@
 		},
 		"figma": {
 			"url": "http://127.0.0.1:3845/mcp"
-		},
-		"agentation": {
-			"command": "sh",
-			"args": [
-				"-c",
-				"lsof -ti :4747 | xargs kill -9 2>/dev/null; sleep 0.5; npx agentation-mcp server"
-			]
 		}
 	}
 }

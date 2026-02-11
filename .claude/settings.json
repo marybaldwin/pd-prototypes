@@ -1,6 +1,6 @@
 {
 	"enableAllProjectMcpServers": true,
 	"permissions": {
-		"allow": ["mcp__figma", "mcp__grafana-ui", "mcp__agentation"]
+		"allow": ["mcp__figma", "mcp__grafana-ui"]
 	}
 }
