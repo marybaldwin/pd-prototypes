@@ -19,8 +19,8 @@ const NEXT_STUB_PROMPT =
 
 const cards = [
 	{
-		title: 'Draggable dashboard',
-		full: 'In this pd-prototypes project, build a dashboard with draggable content panels arranged in a grid. Include stat cards, a bar chart, and a data table with realistic static mock data. Show visual drop zone indicators when dragging.',
+		title: 'Monitoring dashboard',
+		full: "In this pd-prototypes project, build a dashboard with draggable content panels arranged in a grid. Include stat cards, a bar chart, and a data table with realistic static mock data. Use a DragOverlay for a floating copy of the dragged panel with the original dimmed in place — don't rely on CSS transforms to move grid items.",
 		lofi: 'In this pd-prototypes project, create a lo-fi wireframe prototype of a monitoring dashboard with stat panels, a time-series chart placeholder, and a service health data table. Use wireframe components with realistic static labels.',
 		next: NEXT_STUB_PROMPT,
 	},
