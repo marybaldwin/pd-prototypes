@@ -17,6 +17,7 @@ export const lofi = {
 	space: { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 },
 	font: {
 		family: 'Inter, system-ui, sans-serif',
+		mono: "'SF Mono', 'Cascadia Code', 'Fira Code', Menlo, Consolas, monospace",
 		sm: 12,
 		md: 14,
 		lg: 20,
