@@ -90,6 +90,10 @@ Edit `prototype.json` to update your prototype's name, description, tags, and sk
 
 This metadata is attached to your PR when you publish and used for search/discovery.
 
+## Copy & Content
+
+- **Sentence case** for all titles, headings, labels, and buttons — e.g. "Dashboard templates", not "Dashboard Templates"
+
 ## Organization
 
 Try to keep React components modular, and pull state management and generated styles into separate hooks or styling files to import when they start to become complex.

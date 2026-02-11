@@ -67,9 +67,9 @@ const cards: StartingPoint[] = [
 			'Discovery and catalog patterns — template galleries, integration marketplaces, or saved views',
 		prompt: {
 			[Fidelity.Full]:
-				'In this pd-prototypes project, build a card grid with search, tag filtering, and a detail modal, like a Grafana plugin catalog',
+				'In this pd-prototypes project, build a searchable card grid like a dashboard template gallery. Include a search bar with instant filtering, clickable tag pills that toggle on/off to filter results, and a detail modal that opens when clicking a card. Cards should show a title, description, author, and tags. Animate card entry and filter transitions.',
 			[Fidelity.Lofi]:
-				'In this pd-prototypes project, create a lo-fi wireframe prototype of a card catalog with a search bar, tag filters, and placeholder cards. Use wireframe components with realistic labels.',
+				'In this pd-prototypes project, create a lo-fi wireframe prototype of a searchable card catalog like a dashboard template gallery. Include a search bar with instant filtering, toggleable tag pills, and a detail overlay when clicking a card. Cards show title, description, and tags. Animate card entry and filter transitions.',
 			[Fidelity.Next]: NEXT_STUB_PROMPT,
 		},
 		icon: <LayoutGrid size={20} strokeWidth={1.5} />,
