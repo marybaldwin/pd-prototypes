@@ -51,12 +51,12 @@ const cards: StartingPoint[] = [
 	},
 	{
 		title: 'Guided troubleshooting',
-		description: 'Decision-tree flows where answers change the path and step count',
+		description: 'Branching decision-tree where answers change the path and step count',
 		prompt: {
 			[Fidelity.Full]:
-				'In this pd-prototypes project, build a guided troubleshooting wizard for diagnosing "no data" in a Grafana dashboard. Branch based on yes/no answers — e.g. "Is the data source reachable?" leads to different diagnostic paths. Vary the step types: some steps show a status check with pass/fail, others show a checklist of things to try, others ask a question. Include a progress indicator and back navigation.',
+				'In this pd-prototypes project, build a guided troubleshooting wizard for diagnosing "no data" in a Grafana dashboard. Branch based on yes/no answers — e.g. "Is the data source reachable?" leads to different diagnostic paths. Vary the step types: some show a status check with pass/fail, others a checklist of things to try, others ask a question. The progress indicator should adapt to the current branch depth, not a fixed step count. Include back navigation.',
 			[Fidelity.Lofi]:
-				'In this pd-prototypes project, create a lo-fi wireframe prototype of a guided troubleshooting flow for diagnosing "no data" in a dashboard. Branch based on yes/no answers with varied step types: status checks, checklists, and questions. Use wireframe components with realistic labels.',
+				'In this pd-prototypes project, create a lo-fi wireframe prototype of a branching troubleshooting flow for diagnosing "no data" in a dashboard. Yes/no answers at each step determine the next step — this is a decision tree, not a linear wizard. Vary step types: status checks with pass/fail, checklists, and questions. Show a progress indicator that adapts to the current branch depth.',
 			[Fidelity.Next]: NEXT_STUB_PROMPT,
 		},
 		icon: <GitBranch size={20} strokeWidth={1.5} />,

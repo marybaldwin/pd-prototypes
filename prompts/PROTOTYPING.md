@@ -40,7 +40,7 @@ npm run prototype create my-concept -- --lofi
 **Available components** (import from `@/lofi`):
 - `Box` — flex layout container with optional dashed border
 - `Text` — heading/body/caption with sm/md/lg sizes
-- `Button` — dashed outline default, accent fill primary
+- `Button` — dashed outline default, accent fill primary. **Already includes `whileHover`/`whileTap` motion — do not wrap in `motion.div`**
 - `Input` — labeled text field
 - `Card` — dashed-border surface with optional title
 - `Checkbox` — dashed-border checkbox with optional label, accent fill when checked
@@ -64,7 +64,7 @@ Automatically animate:
 - Sidebar/panel show/hide → slide + fade (`AnimatePresence` + `motion.div`)
 - View/page transitions → crossfade with subtle vertical shift (`AnimatePresence mode="wait"`)
 - Lists or card groups appearing → staggered entry (delay per item)
-- Primary action buttons → `whileHover` / `whileTap` scale feedback
+- Primary action buttons → handled by `Button` component (no extra wrapping needed)
 
 Do NOT animate: static content, labels, dividers, or anything that doesn't represent an interaction or state change.
 
