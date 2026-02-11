@@ -1,11 +1,4 @@
-import {
-	FlaskConical,
-	GitBranch,
-	LayoutDashboard,
-	LayoutGrid,
-	Pencil,
-	Table2,
-} from 'lucide-react';
+import { FlaskConical, GitBranch, LayoutDashboard, LayoutGrid, Pencil, Table2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { type CSSProperties, type ReactNode, useCallback, useRef, useState } from 'react';
 import { Box, Card, lofi, Text } from '@/lofi';
@@ -239,9 +232,7 @@ function FidelityToggle({ value, onChange }: { value: Fidelity; onChange: (v: Fi
 						}}
 					/>
 					{/* Tooltip bubble */}
-					<div style={tooltipBaseStyle}>
-						{hoveredOpt.tooltip}
-					</div>
+					<div style={tooltipBaseStyle}>{hoveredOpt.tooltip}</div>
 				</motion.div>
 			)}
 		</div>
