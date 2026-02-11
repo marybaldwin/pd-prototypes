@@ -39,7 +39,7 @@ export function Button({
 		<motion.button
 			type="button"
 			style={s}
-			onClick={onClick}
+			onClick={disabled ? undefined : onClick}
 			disabled={disabled}
 			whileHover={disabled ? undefined : { scale: 1.02 }}
 			whileTap={disabled ? undefined : { scale: 0.98 }}

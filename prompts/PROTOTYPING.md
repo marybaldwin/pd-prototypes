@@ -10,6 +10,14 @@ Before writing ANY code, if you are on a prototype branch, DO NOT ever add code 
 - ✅ ALLOWED: src/prototype/ public/custom-icons/ package.json package-lock.json prototype.json
 - ❌ FORBIDDEN: everything else
 
+## No decorative chrome
+
+Every visible element should be functional or be the concept under test. Don't add non-interactive navigation, sidebars, or headers just to fill out the layout. If a sidebar isn't the thing being prototyped, leave it out.
+
+## Basic responsiveness
+
+Layouts should not require horizontal scrolling. Use flexible grids (`auto-fill`/`auto-fit` with `minmax()`) or flex wrap so content stacks naturally on narrower viewports.
+
 ## Skins
 
 Prototypes have a `skin` that determines which component kit and styling rules apply. Set it in `prototype.json` or via the `--lofi` flag on create.
@@ -32,9 +40,10 @@ npm run prototype create my-concept -- --lofi
 **Available components** (import from `@/lofi`):
 - `Box` — flex layout container with optional dashed border
 - `Text` — heading/body/caption with sm/md/lg sizes
-- `Button` — dashed outline default, accent fill primary
+- `Button` — dashed outline default, accent fill primary. **Already includes `whileHover`/`whileTap` motion — do not wrap in `motion.div`**
 - `Input` — labeled text field
 - `Card` — dashed-border surface with optional title
+- `Checkbox` — dashed-border checkbox with optional label, accent fill when checked
 - `Placeholder` — hatched dashed box with label ("Chart goes here")
 - `List` — general-purpose list panel with selection, secondary text, trailing content
 - `Table` — simple table from column/row arrays
@@ -55,7 +64,7 @@ Automatically animate:
 - Sidebar/panel show/hide → slide + fade (`AnimatePresence` + `motion.div`)
 - View/page transitions → crossfade with subtle vertical shift (`AnimatePresence mode="wait"`)
 - Lists or card groups appearing → staggered entry (delay per item)
-- Primary action buttons → `whileHover` / `whileTap` scale feedback
+- Primary action buttons → handled by `Button` component (no extra wrapping needed)
 
 Do NOT animate: static content, labels, dividers, or anything that doesn't represent an interaction or state change.
 
@@ -80,6 +89,10 @@ Edit `prototype.json` to update your prototype's name, description, tags, and sk
 ```
 
 This metadata is attached to your PR when you publish and used for search/discovery.
+
+## Copy & Content
+
+- **Sentence case** for all titles, headings, labels, and buttons — e.g. "Dashboard templates", not "Dashboard Templates"
 
 ## Organization
 

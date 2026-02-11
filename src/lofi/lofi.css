@@ -1,0 +1,9 @@
+/*
+ * Lo-fi global styles — auto-imported when any @/lofi component is used.
+ * Keeps text selection and native form elements aligned with the wireframe palette.
+ */
+
+::selection {
+	background: rgba(59, 130, 246, 0.2); /* accent at 20% */
+	color: #27272a; /* text */
+}
