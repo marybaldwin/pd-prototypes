@@ -82,12 +82,32 @@ export function cmdList(flags: Record<string, string | boolean>): void {
 		const parsed = parsePrototypeBranch(branch);
 		if (!parsed) continue;
 
-		// Get last commit date for this branch
+		// Get last activity date for this branch
 		let updated = '';
 		try {
 			const refName = remoteBranches.has(branch) ? `origin/${branch}` : branch;
-			const timestamp = run(`git log -1 --format=%ct ${refName}`);
-			updated = relativeTime(Number.parseInt(timestamp, 10));
+			// Prefer the latest commit that diverges from main
+			let timestamp = '';
+			try {
+				timestamp = run(`git log main..${refName} -1 --format=%ct`);
+			} catch {
+				// No diverging commits
+			}
+			// If no diverging commits, use reflog (branch creation/checkout time)
+			if (!timestamp) {
+				try {
+					timestamp = run(`git reflog show ${branch} -1 --format=%ct`);
+				} catch {
+					// No reflog (remote-only branch)
+				}
+			}
+			// Final fallback: tip commit (may be inherited from main)
+			if (!timestamp) {
+				timestamp = run(`git log -1 --format=%ct ${refName}`);
+			}
+			if (timestamp) {
+				updated = relativeTime(Number.parseInt(timestamp, 10));
+			}
 		} catch {
 			// Can't determine
 		}
