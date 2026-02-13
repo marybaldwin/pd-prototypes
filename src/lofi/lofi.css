@@ -3,9 +3,20 @@
  * Keeps text selection, native form elements, and scrollbars aligned with
  * the wireframe palette.
  *
- * Note: with conditional GlobalStyles in ThemeProvider, most of these no
- * longer need !important. They're kept as defense-in-depth for edge cases.
+ * With conditional GlobalStyles in ThemeProvider, Grafana's element resets
+ * are skipped for lofi prototypes. The rules below replace the subset of
+ * those resets that a wireframe skin actually needs.
  */
+
+/* ── Browser hints ── */
+
+:root {
+	color-scheme: light;
+}
+
+body {
+	font-variant-ligatures: no-contextual;
+}
 
 ::selection {
 	background: rgba(59, 130, 246, 0.2); /* accent at 20% */
@@ -54,6 +65,28 @@ input:focus-visible,
 textarea:focus-visible {
 	outline: 2px solid rgba(100, 120, 200, 0.55);
 	outline-offset: 2px;
+}
+
+textarea {
+	resize: vertical;
+}
+
+/* ── Table reset ── */
+
+table {
+	background-color: transparent;
+	border-collapse: collapse;
+	border-spacing: 0;
+}
+
+/* ── Touch ── */
+
+a,
+button,
+input,
+select,
+textarea {
+	touch-action: manipulation;
 }
 
 /* ── Light scrollbar ── */
