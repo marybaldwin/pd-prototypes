@@ -35,9 +35,9 @@ export const lofi = {
 	font: {
 		family: 'Inter, system-ui, sans-serif',
 		mono: "'SF Mono', 'Cascadia Code', 'Fira Code', Menlo, Consolas, monospace",
-		sm: 13,
-		md: 15,
-		lg: 22,
+		sm: 12,
+		md: 14,
+		lg: 20,
 		weight: { normal: '400', medium: '500', bold: '600' },
 	},
 
