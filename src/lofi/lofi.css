@@ -14,10 +14,15 @@
 	color-scheme: light;
 }
 
+html {
+	font-kerning: normal;
+}
+
 body {
 	font-family: Inter, system-ui, sans-serif;
 	font-size: 14px;
 	line-height: 1.5;
+	letter-spacing: 0.01em;
 	font-variant-ligatures: no-contextual;
 }
 
