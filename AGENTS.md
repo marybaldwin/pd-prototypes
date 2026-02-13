@@ -197,10 +197,16 @@ Prototypes declare a `skin` in `prototype.json` that determines which components
 | `"lofi"` | `@/lofi` (wireframe kit), icons via `lucide-react` | No theme enforcement, inline styles OK | Concepts, layout exploration, early conversations |
 
 When `prototype.json` has `"skin": "lofi"`:
-- Import components from `@/lofi`: `Box`, `Text`, `Card`, `Button`, `Input`, `List`, `Table`, `Placeholder`, `Badge`, `Divider`
+- Import components from `@/lofi`: `Box`, `Text`, `Card`, `Button`, `Input`, `List`, `Table`, `Placeholder`, `Skeleton`, `Collapsible`, `Spinner`, `Badge`, `Divider`, `Tabs`, `Toolbar`
 - Use `lucide-react` for icons: `import { Settings, ChevronRight } from 'lucide-react'` — do NOT use `@grafana/ui` `Icon`
 - Do NOT use `useStyles2()`, `useTheme2()`, or Grafana theme tokens
 - Inline styles with the lo-fi token palette are the expected pattern
+- Use `Skeleton` for loading placeholders (pulsing inline lines), `Placeholder` for static regions ("Chart goes here")
+- Use `Collapsible` for expand/collapse sections instead of hand-rolling `motion.div` height animations
+- Use `Spinner` for loading indicators instead of manually wrapping `Loader2` with `motion.div`
+- `Badge` supports `variant`: `default`, `accent`, `success`, `warning`, `error` — plus an `icon` prop
+- `Text` supports `weight`: `normal`, `medium`, `bold` — and `truncate` for single-line ellipsis
+- **Tokens:** `lofi.color` includes semantic colors (`success`, `warning`, `error`), inline value highlights (`valueBg`, `valueBorder`), and `lofi.focus.ring` / `lofi.focus.accent` for focus states
 - **Motion is a default** — automatically include `motion/react` animations where they naturally fit. You do not need to be asked. Lo-fi reduces visual fidelity, not interaction fidelity.
   - Sidebar/panel show/hide: slide + fade (`AnimatePresence` + `motion.div`)
   - View/page transitions: crossfade with subtle vertical shift (`AnimatePresence mode="wait"`)

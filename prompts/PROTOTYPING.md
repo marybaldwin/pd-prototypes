@@ -39,18 +39,30 @@ npm run prototype create my-concept -- --lofi
 
 **Available components** (import from `@/lofi`):
 - `Box` — flex layout container with optional dashed border
-- `Text` — heading/body/caption with sm/md/lg sizes
-- `Button` — dashed outline default, accent fill primary. **Already includes `whileHover`/`whileTap` motion — do not wrap in `motion.div`**
+- `Text` — heading/body/caption with sm/md/lg sizes, `weight` (normal/medium/bold), `truncate` for ellipsis
+- `Button` — dashed outline default, accent fill primary, `size` (sm/md). **Already includes `whileHover`/`whileTap` motion — do not wrap in `motion.div`**
 - `Input` — labeled text field
 - `Card` — dashed-border surface with optional title
 - `Checkbox` — dashed-border checkbox with optional label, accent fill when checked
-- `Placeholder` — hatched dashed box with label ("Chart goes here")
+- `Placeholder` — hatched dashed box with label ("Chart goes here") for static placeholder regions
+- `Skeleton` — pulsing placeholder for loading states (width, height). Use for inline loading lines, not for static regions
+- `Collapsible` — chevron + title with animated expand/collapse. Use instead of hand-rolling `motion.div` height animations
+- `Spinner` — rotating loader icon (size, color). Use instead of manually animating `Loader2`
 - `List` — general-purpose list panel with selection, secondary text, trailing content
 - `Table` — simple table from column/row arrays
-- `Badge` — status pill (default/accent)
-- `Divider` — dashed horizontal rule
+- `Badge` — status pill with `variant` (default/accent/success/warning/error) and optional `icon` prop
+- `Divider` — dashed horizontal rule with `spacing` prop (SpaceKey or number, default "sm")
 - `Tabs` — monospace concept nav bar for container prototypes (see below)
 - `Toolbar` — floating bar for metadata, controls, or labels with `Toolbar.Label` and `Toolbar.Separator`
+
+**Token reference** (`import { lofi } from '@/lofi'`):
+- `lofi.color.bg` / `surface` / `border` / `text` / `textMuted` / `accent` / `accentText` — core palette
+- `lofi.color.success` / `warning` / `error` — semantic status colors
+- `lofi.color.valueBg` / `valueBorder` — inline data value highlights
+- `lofi.space.xs` (4) / `sm` (8) / `md` (16) / `lg` (24) / `xl` (32) — spacing scale
+- `lofi.font.family` / `mono` / `sm` (13) / `md` (15) / `lg` (22) — typography
+- `lofi.font.weight.normal` / `medium` / `bold` — font weights
+- `lofi.focus.ring` / `lofi.focus.accent` — focus outline styles
 
 **Icons:** Use `lucide-react` for icons — clean line-art that matches the wireframe aesthetic. Do NOT use `@grafana/ui` `Icon` in lo-fi prototypes.
 ```tsx

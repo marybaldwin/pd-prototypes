@@ -178,6 +178,21 @@ export default defineConfig(({ mode }) => ({
 			'@': join(__dirname, 'src'),
 		},
 	},
+	define: (() => {
+		try {
+			const configPath =
+				mode === 'production'
+					? join(__dirname, 'public', 'metadata.json')
+					: join(__dirname, 'prototype.json');
+			if (existsSync(configPath)) {
+				const config = JSON.parse(readFileSync(configPath, 'utf-8'));
+				return { __LOFI_SKIN__: config.skin === 'lofi' };
+			}
+		} catch {
+			/* no config — default skin */
+		}
+		return { __LOFI_SKIN__: false };
+	})(),
 	base: mode === 'production' ? './' : '/',
 	server: {
 		port: parseInt(process.env.VITE_PORT || '5200', 10),

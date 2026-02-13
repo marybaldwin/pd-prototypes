@@ -6,6 +6,8 @@ interface ButtonProps {
 	children: ReactNode;
 	/** Primary accent style */
 	primary?: boolean;
+	/** Size variant. Default: "md" */
+	size?: 'sm' | 'md';
 	/** Disabled state */
 	disabled?: boolean;
 	/** Click handler */
@@ -17,16 +19,21 @@ interface ButtonProps {
 export function Button({
 	children,
 	primary = false,
+	size = 'md',
 	disabled = false,
 	onClick,
 	style,
 }: ButtonProps) {
+	const isSmall = size === 'sm';
+
 	const s: CSSProperties = {
 		fontFamily: lofi.font.family,
-		fontSize: lofi.font.md,
+		fontSize: isSmall ? lofi.font.sm : lofi.font.md,
 		fontWeight: lofi.font.weight.medium,
 		lineHeight: 1,
-		padding: `${lofi.space.sm}px ${lofi.space.md}px`,
+		padding: isSmall
+			? `${lofi.space.xs}px ${lofi.space.sm}px`
+			: `${lofi.space.sm}px ${lofi.space.md}px`,
 		border: primary ? `1px solid ${lofi.color.accent}` : `1px dashed ${lofi.color.border}`,
 		background: primary ? lofi.color.accent : 'transparent',
 		color: primary ? lofi.color.accentText : lofi.color.text,
