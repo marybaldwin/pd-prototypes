@@ -85,7 +85,7 @@ This project includes configuration for AI coding assistants:
 
 - **AGENTS.md** - CLI commands and workflow guidance for AI agents
 - **Prompts** (`prompts/`) - Project-specific coding guidelines
-- **Slash commands** (`commands/`) - Shared between Cursor and Claude Code. Available: `/create`, `/list`, `/status`, `/publish`, `/fork`, `/doctor`
+- **Slash commands** (`commands/`) - Shared between Cursor and Claude Code. Available: `/create`, `/list`, `/status`, `/save`, `/publish`, `/open`, `/fork`, `/doctor`
 - **MCP servers** - Pre-configured for Figma and Grafana UI components. Auto-discovered by Cursor and Claude Code — no extra setup required.
 
 ---
