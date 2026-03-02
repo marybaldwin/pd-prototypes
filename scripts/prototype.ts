@@ -6,6 +6,7 @@ import { cmdFork } from './prototype/commands/fork.js';
 import { cmdList } from './prototype/commands/list.js';
 import { cmdOpen } from './prototype/commands/open.js';
 import { cmdPublish } from './prototype/commands/publish.js';
+import { cmdSave } from './prototype/commands/save.js';
 import { cmdStatus } from './prototype/commands/status.js';
 import { cmdSwitch } from './prototype/commands/switch.js';
 import { cmdUpdate } from './prototype/commands/update.js';
@@ -66,6 +67,7 @@ ${cmd('create', '<name>', 'Create a new prototype branch')}
 ${cmd('list', '[options]', 'List prototypes')}
 ${cmd('switch', '[name]', 'Interactive picker, or switch by name')}
 ${cmd('status', '', 'Show current prototype status')}
+${cmd('save', '[--message "..."]', 'Commit changes locally without pushing')}
 ${cmd('publish', '[options]', 'Push and create/update PR')}
 ${cmd('delete', '<name>', 'Delete a prototype (confirms first)')}
 ${cmd('fork', '<user/name>', 'Fork an existing prototype')}
@@ -78,6 +80,7 @@ ${flag('--user <query>', 'Search by username, author name, or email')}
 ${flag('--filter <keyword>', 'Filter by keyword')}
 
   ${pc.dim('Options:')}
+${flag('--message <msg>', 'Commit message for save')}
 ${flag('--force', 'Skip confirmation prompts')}
 ${flag('--help', 'Show this help message')}
 
@@ -113,6 +116,9 @@ async function main(): Promise<void> {
 			break;
 		case 'status':
 			cmdStatus();
+			break;
+		case 'save':
+			cmdSave(flags);
 			break;
 		case 'publish':
 			cmdPublish(flags);

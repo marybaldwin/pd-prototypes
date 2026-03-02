@@ -66,6 +66,8 @@ Before running any CLI command, orient yourself:
 | `npm run prototype switch -- --all` | Interactive picker showing all users' prototypes |
 | `npm run prototype switch -- --user <query>` | Interactive picker filtered by username, name, or email |
 | `npm run prototype status` | Show current branch, changes, PR, deployment, kit updates |
+| `npm run prototype save` | Format and commit changes locally (no push, no deploy) |
+| `npm run prototype save -- --message "..."` | Save with a custom commit message |
 | `npm run prototype publish` | Format, commit, push, and create/update PR |
 | `npm run prototype publish -- --tags "a,b"` | Publish with tags for discovery |
 | `npm run prototype publish -- --description "..."` | Publish with description |
@@ -90,6 +92,7 @@ Use this to pick the right command based on what the user asks:
 | "Switch to my dashboard prototype" | `npm run prototype switch dashboard` |
 | "Switch to a prototype" (unspecified) | `npm run prototype switch` (opens interactive picker) |
 | "Work on Alice's dashboard" | Ask: fork it or just view? Fork → `npm run prototype fork alice/dashboard`. View → `npm run prototype switch alice/dashboard` |
+| "Save my progress" / "Checkpoint this" / "Commit locally" | `npm run prototype save` |
 | "Deploy this" / "Share this" / "Publish" | `npm run prototype publish` (confirm with user first) |
 | "Delete my old prototype" | Confirm with user in chat first, then `npm run prototype delete <name> -- --force` |
 | "Update to latest kit" | `npm run prototype update` |
@@ -106,13 +109,17 @@ npm run prototype create my-dashboard
 npm run dev
 # Edit files in src/prototype/ only
 
-# 3. Check status
+# 3. Save progress (optional — local checkpoint, no push)
+npm run prototype save
+npm run prototype save -- --message "Add collapsible sidebar"
+
+# 4. Check status
 npm run prototype status
 
-# 4. Publish (push + PR + deploy)
+# 5. Publish (push + PR + deploy)
 npm run prototype publish -- --tags "dashboard,nav" --description "Sidebar redesign"
 
-# 5. View deployed version
+# 6. View deployed version
 npm run prototype open
 ```
 
@@ -149,6 +156,39 @@ User: "Continue working on my sidebar prototype"
 3. npm run dev
 ```
 
+**Checkpointing progress mid-session:**
+```
+User: "Save what you have so far before refactoring"
+
+1. npm run prototype save -- --message "WIP: initial layout"
+   # Local commit only — no push, no PR, no deploy
+   # Safe to run at any point during development
+2. # Continue working...
+3. npm run prototype publish           # When ready to share
+```
+
+### Auto-saving on the user's behalf
+
+During longer builds, save proactively at natural milestones — without waiting to be asked. Use `--message` to describe the state meaningfully.
+
+**Save at these moments:**
+- Initial scaffold is working and renders without errors
+- One concept in a container prototype is complete, before starting the next
+- Before a significant structural refactor or layout change
+- When the user expresses approval mid-session ("looks good", "now add...", "that's right")
+
+**Don't save:**
+- After every small edit or component addition — this creates noisy git history
+- On a fixed interval or time schedule
+- Instead of `publish` when the user wants to share
+
+**Use a descriptive `--message`** — the agent can do better than the default:
+```bash
+npm run prototype save -- --message "Scaffold working"
+npm run prototype save -- --message "Concept 1: collapsible groups complete"
+npm run prototype save -- --message "Before sidebar refactor"
+```
+
 ### Publishing
 
 When publishing on behalf of the user, **auto-generate tags and a description** if they haven't provided them:
@@ -171,6 +211,7 @@ If `prototype.json` already has tags/description, don't overwrite them unless th
 
 | Error | What to do |
 |-------|------------|
+| Nothing to save | Inform the user — no action needed |
 | Auth failure (`gh auth status` fails) | Tell the user to run `gh auth login` |
 | Name conflict on create | Check `npm run prototype list`, suggest a different name |
 | Merge conflicts on update | Guide through resolution or suggest `npm run prototype update -- --abort` |
@@ -184,6 +225,7 @@ If `prototype.json` already has tags/description, don't overwrite them unless th
 
 - **Only edit `src/prototype/`** on prototype branches. See `prompts/PROTOTYPING.md` for the full allowed paths list.
 - **Never delete another user's prototype.** The CLI enforces this, but don't attempt it.
+- **`save` vs `publish`**: Use `save` to checkpoint work locally (no external effects — safe to run anytime mid-session). Use `publish` when the user wants to share or deploy. Do not use `save` as a substitute for `publish` when the user says "share", "deploy", or "publish".
 - **Always confirm** before `publish` or `delete`. These have external side effects (PRs, deployments, branch deletion). For `delete`, confirm with the user in chat, then use `--force` to skip the interactive prompt (which can't be answered in a non-interactive shell).
 - **Don't run raw git branch/checkout** for prototype operations. The CLI handles stashing, naming conventions, and metadata.
 

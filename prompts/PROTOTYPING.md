@@ -152,6 +152,8 @@ Try to keep React components modular, and pull state management and generated st
 npm run prototype create <name>              # Create new prototype (default skin)
 npm run prototype create <name> -- --lofi    # Create lo-fi wireframe prototype
 npm run dev                                  # Develop locally
+npm run prototype save                       # Commit locally (no push — checkpoint mid-session)
+npm run prototype save -- --message "..."    # Save with a custom commit message
 npm run prototype status                     # Check status
 npm run prototype publish                    # Deploy to GitHub Pages
 npm run prototype open                       # Open deployed preview
